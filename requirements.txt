@@ -17,3 +17,4 @@ djangorestframework==3.18.3
 django-cors-headers==4.9.0
 python-dotenv==1.2.4
 fasttext-wheel==0.9.2
+laya==0.4.21

@@ -1,0 +1,10 @@
+{
+  "label": {
+    "type": "choice",
+    "instructions": "Does this customer recommend buying the product? Choose recommended or not_recommended.",
+    "criteria": [
+      "not_recommended",
+      "recommended"
+    ]
+  }
+}
