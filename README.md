@@ -11,6 +11,12 @@ Built with Python and Django, VazhehKav also provides user accounts, an API for 
 
 > **Project Status:** Initial implementation. Model evaluation, security improvements, automated testing, and deployment preparation are ongoing.
 
+## 🎬 Demo
+
+Watch VazhehKav in action:
+
+https://github.com/user-attachments/assets/856cc7b6-d8be-4549-b740-c33d78f490b7
+
 ## Features
 
 ### Machine Learning & NLP
