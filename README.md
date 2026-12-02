@@ -1,144 +1,197 @@
-# VazhehKav | واژه‌کاو
+﻿# VazhehKav | واژه‌کاو
 
-**VazhehKav** is a Persian-language comment intelligence platform that combines Natural Language Processing (NLP), machine learning, and Django to analyze user-generated comments.
+**VazhehKav** analyzes Persian comments using natural language processing and machine learning, with a Django web application for trying the models, collecting comments through an API, and viewing comment statistics.
 
-The platform evaluates comments from two perspectives:
+Each comment is evaluated independently for:
 
-- **Recommendation Analysis:** Estimates how likely a comment is to recommend a product or service.
-- **Offensive Content Detection:** Estimates how likely a comment is to contain offensive language.
+- **Purchase recommendation:** Whether the author recommends buying the product.
+- **Offensive content:** Whether the comment contains offensive language.
 
-Built with Python and Django, VazhehKav also provides user accounts, an API for submitting comments, persistent storage, and an analytics dashboard for exploring comment statistics.
-
-> **Project Status:** Initial implementation. Model evaluation, security improvements, automated testing, and deployment preparation are ongoing.
+The recommendation task uses the labels `recommended` and `not_recommended`. The interface displays these as positive and negative sentiment, while the model itself is trained to recognize purchase recommendations.
 
 ## 🎬 Demo
 
 Watch VazhehKav in action:
 
-https://github.com/user-attachments/assets/856cc7b6-d8be-4549-b740-c33d78f490b7
+https://github.com/user-attachments/assets/f1080d92-c675-45e9-bb48-f641c2a0e2eb
 
 ## Features
 
-### Machine Learning & NLP
+- **Interactive analysis:** Submit a Persian comment on the home page and see both prediction scores and their corresponding labels.
+- **User accounts:** Register and sign in with a phone number and password, change passwords, and access a personal dashboard.
+- **API access:** Each account receives a unique API key for submitting comments.
+- **Comment storage:** Store the original text, recommendation and offensive-content scores, an optional tag, and a comment date.
+- **Analytics dashboard:** View monthly counts of recommended, not-recommended, offensive, and non-offensive comments over the latest 12 calendar months, including the current month.
+- **Tag filtering:** Filter dashboard charts by an exact tag, or view all comments belonging to the signed-in user.
 
-- Analyzes Persian-language comments using trained machine learning models.
-- Predicts recommendation likelihood.
-- Detects potentially offensive content.
-- Applies Persian text preprocessing using [Hazm](https://github.com/roshan-research/hazm).
-- Loads trained models through serialized Scikit-learn pipelines.
+## Models
 
-### Web Application
+Both models return scores from **0 to 1**: `recommendation_percent` for purchase recommendation and `offensivity_percent` for offensive content. The interface displays them as percentages. Scores at or above **0.5** are classified as recommended or offensive, respectively. The classifications are independent, so a comment can belong to both categories.
 
-- User registration and authentication.
-- Custom user model with phone-number-based accounts.
-- API key generation for authenticated API access.
-- Comment storage with prediction scores and optional tags.
-- Dashboard for exploring comment statistics.
-- Monthly statistics covering:
-  - Recommended comments
-  - Not-recommended comments
-  - Offensive comments
-  - Non-offensive comments
+### Offensive Content Detection
 
-### REST API
+The offensive-detection notebook selects a **Logistic Regression** classifier with combined **word and character TF-IDF** features. Word features use 1–2 grams; character features use `char_wb` 3–5 grams. The selected configuration uses balanced class weights.
 
-- Accepts Persian comments for analysis and storage.
-- Supports optional tags and dates.
-- Associates submitted comments with user accounts through API keys.
+Before inference, the service normalizes Persian text with Hazm, removes punctuation and Persian digits, and tokenizes the result. It preserves known verb forms and lemmatizes other words. Each distinct emoji sequence is retained once per comment as an encoded token.
 
-## How It Works
+The vectorizer and classifier are stored together in `web/services/models/offensive_detection_pipeline.joblib`. The service applies text preprocessing before passing the comment to this pipeline.
 
-The platform processes comments through the following workflow:
+The training notebook compares five classifiers and multiple feature configurations using five-fold cross-validation, selecting by macro-F1. See [the offensive-detection notebook](notebooks/offensive_detection.ipynb).
 
-1. **Input:** A user submits a Persian-language comment.
-2. **Preprocessing:** The text is normalized and processed using Hazm and other text-processing utilities.
-3. **Prediction:** Two trained machine learning pipelines estimate the recommendation and offensiveness probabilities.
-4. **Storage:** The comment and its associated prediction scores can be stored in the database.
-5. **Analytics:** Stored comments are aggregated and presented through the dashboard.
+### Purchase Recommendation Detection
+
+The web application uses a **fine-tuned Laya model** with the **`jhu-clsp/mmBERT-base`** encoder. Its classification question asks whether the customer recommends buying the product, with two possible labels: `recommended` and `not_recommended`.
+
+This model receives the original comment with surrounding whitespace removed. It does not use the offensive model's Hazm preprocessing. The service reads the probability assigned to `recommended` from Laya's answer.
+
+The checkpoint, tokenizer, question definition, and training report are stored in `web/services/models/recommendation_detection_laya/`.
+
+The recommendation experiments compare four approaches:
+
+| Approach | Method |
+|---|---|
+| TF-IDF | Word and character features with a selected LinearSVC, followed by sigmoid calibration |
+| fastText | Supervised text classification with tuned training parameters |
+| Frozen ParsBERT | Fixed ParsBERT embeddings with a selected SVC classifier |
+| Fine-tuned Laya | Multilingual encoder fine-tuning with RLCD loss; used by the web application |
+
+See the [recommendation notebooks](notebooks/recommendation%20detection) for preparation, training, comparison, and checkpoint export.
+
+## Recorded Evaluation Results
+
+The following results come from saved notebook outputs; they are not new evaluations performed for this README.
+
+### Purchase Recommendation
+
+The comparison notebook evaluates the saved models on **1,999 shared test comments**.
+
+| Approach | Test accuracy | Test macro-F1 |
+|---|---:|---:|
+| Fine-tuned Laya | 92.20% | 0.9220 |
+| TF-IDF + calibrated LinearSVC | 90.65% | 0.9065 |
+| fastText | 90.05% | 0.9004 |
+| Frozen ParsBERT + SVC | 89.59% | 0.8959 |
+
+The three baseline approaches use five-fold training CV for configuration selection. Laya uses a single validation fold and an internal calibration subset. These test results are exploratory because the test set was inspected during development; the original Laya training-data hashes were not retained, so its original split identity cannot be verified against the current files.
+
+Source: [model comparison notebook](notebooks/recommendation%20detection/compare_and_export.ipynb).
+
+### Offensive Content
+
+The selected model is evaluated on **2,709 reserved test comments**.
+
+| Accuracy | Macro-F1 | Offensive recall |
+|---:|---:|---:|
+| 87.23% | 0.8631 | 79.73% |
+
+The selected configuration achieves a training CV macro-F1 of **0.8581**. The notebook describes the test results as exploratory because the data was examined in earlier experiments.
+
+Source: [offensive-detection notebook](notebooks/offensive_detection.ipynb).
 
 ## Technology Stack
 
-| Category | Technologies |
+| Area | Technologies |
 |---|---|
-| Programming Language | Python |
-| Data Processing | Pandas, NumPy |
-| Machine Learning | Scikit-learn |
-| Persian NLP | Hazm |
-| Text Processing | Emoji |
-| Data Visualization | Matplotlib |
-| Web Framework | Django |
-| REST API | Django REST Framework |
-| Database | SQLite |
+| Backend and API | Python, Django, Django REST Framework |
+| Storage | SQLite, Django ORM |
+| Model inference and training | Scikit-learn, Joblib, Laya, PyTorch, Transformers, fastText |
+| Persian text processing | Hazm, Emoji |
+| Data preparation and experiments | Jupyter notebooks, Pandas, NumPy, PyArrow, Matplotlib |
+| Web interface | Django templates, Bootstrap, jQuery, Chart.js, Notiflix |
 | Configuration | python-dotenv |
+
+Dependency versions are recorded in [requirements.txt](requirements.txt).
 
 ## Project Structure
 
 ```text
 vazheh-kav/
 ├── data/
+│   └── README.md
 ├── notebooks/
+│   ├── offensive_detection.ipynb
+│   └── recommendation detection/
+│       ├── prepare_data.ipynb
+│       ├── tfidf_gridsearch.ipynb
+│       ├── fasttext.ipynb
+│       ├── frozen_parsbert_gridsearch.ipynb
+│       ├── fine_tuned_laya.ipynb
+│       └── compare_and_export.ipynb
 ├── web/
-│   ├── accounts/
-│   ├── config/
-│   ├── core/
+│   ├── accounts/          # Accounts, API keys, dashboard, and account documentation
+│   ├── config/            # Django settings and project routes
+│   ├── core/              # Comment model, home page, and submission API
 │   ├── services/
-│   │   └── models/
+│   │   ├── comment_analysis.py
+│   │   └── models/        # Offensive pipeline and Laya checkpoint
+│   ├── static/            # Styles, scripts, fonts, images, and vendor assets
+│   ├── templates/         # Home page and account/dashboard templates
 │   └── manage.py
-├── .gitignore
 ├── LICENSE
+├── README.md
 └── requirements.txt
 ```
 
-- `data/`: Dataset-related files.
-- `notebooks/`: Jupyter notebooks for data exploration, preprocessing, and model development.
-- `web/accounts/`: User account and authentication functionality.
-- `web/config/`: Django project configuration.
-- `web/core/`: Main application functionality.
-- `web/services/`: Model loading and prediction services.
-- `web/services/models/`: Saved machine learning pipelines.
+Dataset files and intermediate experiment outputs are excluded from Git. Dataset documentation is maintained in [data/README.md](data/README.md).
 
 ## API Usage
 
-### Analyze a Comment
+### Submit and Analyze a Comment
 
 **Endpoint:** `POST /analyze_comment/`
 
-The API accepts the following fields:
+Sign in and open **`/accounts/documentation`** to view and copy your API key. Send the key in the request body alongside the comment.
 
-| Field | Required | Description |
-|---|---|---|
-| `api_key` | Yes | API key associated with the user account |
-| `text` | Yes | Persian comment to analyze |
-| `tag` | No | Optional tag for categorizing the comment |
-| `date` | No | Optional date associated with the comment |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `api_key` | String | Yes | API key belonging to the account that will own the comment |
+| `text` | String | Yes | Non-empty comment text |
+| `tag` | String | No | Tag used to group and filter comments; defaults to an empty string |
+| `date` | String | No | Gregorian date in `YYYY-MM-DD` or `YYYY-MM-DD HH:MM` format; defaults to the current server date and time |
 
-**Example Request Body:**
+**Example request:**
 
-```json
+```http
+POST /analyze_comment/
+Content-Type: application/json
+
 {
-    "api_key": "YOUR_API_KEY",
-    "text": "کیفیت این محصول واقعاً عالی بود.",
-    "tag": "product-feedback",
-    "date": "2026-10-27"
+  "api_key": "YOUR_API_KEY",
+  "text": "کیفیت این محصول عالیه، خریدش رو پیشنهاد می‌کنم.",
+  "tag": "product-feedback",
+  "date": "2026-10-27 14:30"
 }
 ```
 
-A successful request returns a confirmation message indicating that the comment has been saved.
+**Successful response — HTTP 200:**
 
-> **Note:** The current API endpoint does not return prediction scores directly in its response. Recommendation and offensiveness scores are stored alongside the submitted comment and can be explored through the dashboard.
+```json
+{
+  "status": "ok",
+  "message": "Comment created successfully."
+}
+```
 
-## Limitations & Future Improvements
+The API stores the text and both prediction scores under the account associated with the key. Its response confirms creation; it does not include prediction scores. Stored comments contribute to the account's dashboard statistics.
 
-VazhehKav is an initial implementation and has several areas that require further development:
+### Error Responses
 
-- **Language Support:** Currently designed for Persian-language comments only.
-- **Model Evaluation:** Comprehensive evaluation metrics and a reproducible evaluation methodology need to be documented.
-- **Prediction Reliability:** Model predictions are estimates and should not be considered perfectly reliable classifications.
-- **Input Validation:** API validation and error handling require further improvement.
-- **Security:** The development configuration needs additional security hardening before public deployment.
-- **Testing:** Automated test coverage needs to be expanded.
-- **Documentation:** API documentation and setup instructions can be improved.
+| HTTP status | Condition | `message` |
+|---|---|---|
+| `401` | Missing API key | `API key is required` |
+| `401` | Unknown API key | `Invalid API key` |
+| `400` | Missing, empty, or whitespace-only text | `Text is required` |
+| `400` | Unrecognized date format | `Invalid date format` |
+
+These validation responses use the following structure:
+
+```json
+{
+  "status": "failed",
+  "message": "Text is required"
+}
+```
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+The project is licensed under the [MIT License](LICENSE). Third-party datasets, pretrained models, and bundled assets remain subject to their respective licenses and terms.
