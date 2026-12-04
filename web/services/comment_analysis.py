@@ -4,6 +4,11 @@ import emoji
 import string
 import json
 import laya
+import math
+import numpy as np
+import torch
+from scipy.special import softmax
+from laya.train import items_from_rows, calibration_records
 from pathlib import Path
 
 
@@ -34,7 +39,23 @@ class CommentAnalyzer:
 		if len(self.recommendation_questions) != 1:
 			raise ValueError("Expected one recommendation question in the Laya checkpoint.")
 		self.recommendation_question_id = next(iter(self.recommendation_questions))
+		with (recommendation_dir / "temperature_scaling.json").open(encoding="utf-8") as scaling_file:
+			scaling = json.load(scaling_file)
+		self.recommendation_temperature = float(scaling["temperature"])
+		if scaling["method"] != "temperature_scaling_raw_logits" or not (
+			math.isfinite(self.recommendation_temperature) and self.recommendation_temperature > 0
+		):
+			raise ValueError("Invalid recommendation temperature scaling configuration.")
+		self.recommendation_classes = scaling["class_order"]
+		question = self.recommendation_questions[self.recommendation_question_id]
+		if (self.recommendation_classes != list(question["criteria"])
+			or set(self.recommendation_classes) != {"not_recommended", "recommended"}):
+			raise ValueError("Temperature scaling class order does not match the checkpoint.")
 		self.recommendation_agent = laya.load(str(recommendation_dir))
+		with (recommendation_dir / "train_report.json").open(encoding="utf-8") as report_file:
+			training = json.load(report_file)["training"]
+		self.recommendation_max_len = training["max_len"] or self.recommendation_agent.cfg["max_len"]
+		self.recommendation_head_max_len = training["head_max_len"] or self.recommendation_agent.cfg["head_max_len"]
 
 
 	def remove_chars(self, text, chars):
@@ -67,16 +88,42 @@ class CommentAnalyzer:
 		]
 		return " ".join(tokens) if tokens else None
 
+	def predict_recommendation(self, comment):
+		if not isinstance(comment, str) or not comment.strip():
+			raise ValueError("Recommendation text must be a non-empty string.")
+		agent = self.recommendation_agent
+		# The training helper requires a target to build an item. This placeholder
+		# is never used to compute logits or probabilities during inference.
+		rows = [{
+			"state": comment.strip(),
+			"questions": self.recommendation_questions,
+			"expected": {self.recommendation_question_id: self.recommendation_classes[0]},
+		}]
+		items, skipped = items_from_rows(
+			agent.tok, rows, self.recommendation_max_len, self.recommendation_head_max_len,
+		)
+		if skipped or len(items) != 1:
+			raise ValueError(f"Cannot prepare recommendation input: {skipped}")
+		# Match compare_and_export: FP32 raw logits, with temperature applied once
+		# outside Laya so its native temperature clamp does not affect calibration.
+		with torch.inference_mode():
+			records = calibration_records(
+				agent.model, agent.tok, items, agent.device,
+				self.recommendation_max_len, self.recommendation_head_max_len,
+				batch_size=4, parallel=agent.cfg.get("option_layout", "sequential") == "parallel",
+			)
+		logits = np.asarray(records[0][1], dtype=np.float64)
+		if logits.shape != (len(self.recommendation_classes),) or not np.isfinite(logits).all():
+			raise ValueError("Invalid recommendation logits.")
+		probabilities = softmax(logits / self.recommendation_temperature)
+		return float(probabilities[self.recommendation_classes.index("recommended")])
+
 	def predict(self, comment):
 		positive_idx = list(self.offensive_detection_pipeline.classes_).index(1)
 
 		offensive_comment=self.preprocess_offensive(comment)
 		offensive_result=self.offensive_detection_pipeline.predict_proba([offensive_comment])[0, positive_idx]
-		recommendation_answer = self.recommendation_agent.predict(
-			comment.strip() if isinstance(comment, str) else comment,
-			self.recommendation_questions,
-		)["answers"][self.recommendation_question_id]
-		recommendation_result = recommendation_answer["probabilities"]["recommended"]
+		recommendation_result = self.predict_recommendation(comment)
 
 		return {
 			"recommendation_percent": recommendation_result,

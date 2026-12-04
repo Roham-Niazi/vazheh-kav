@@ -1,0 +1,51 @@
+{
+  "method": "temperature_scaling_raw_logits",
+  "temperature": 6.943876435749808,
+  "routing_threshold": 0.93,
+  "checkpoint_temperature": 5.0,
+  "class_order": [
+    "not_recommended",
+    "recommended"
+  ],
+  "preprocessing": "raw body stripped",
+  "inference_path": "laya.train.calibration_records, FP32, batch_size=4",
+  "application": "softmax(raw_logits / temperature); do not rescale native probabilities",
+  "validation_fold": 0,
+  "calibration_rows": 400,
+  "calibration_seed": 20260922,
+  "calibration_max": 400,
+  "calibration_fraction": 0.1,
+  "temperature_search_bounds": [
+    0.05,
+    1000.0
+  ],
+  "validation_metrics": {
+    "Checkpoint temperature": {
+      "accuracy": 0.9224515322076298,
+      "macro_f1": 0.9224447072960085,
+      "NLL": 0.2881502289856972,
+      "Brier_binary": 0.07224893218077767,
+      "ECE_10_bins": 0.04821551051607097,
+      "mean_confidence": 0.9701784108236723
+    },
+    "Candidate temperature": {
+      "accuracy": 0.9224515322076298,
+      "macro_f1": 0.9224447072960085,
+      "NLL": 0.2615533866578812,
+      "Brier_binary": 0.06950852920112384,
+      "ECE_10_bins": 0.006626023715232431,
+      "mean_confidence": 0.9271754932205667
+    }
+  },
+  "original_training_data_identity_verified": false,
+  "current_data_hashes": {
+    "train_sha256": "e4f4100230dfa97262c2c7a965260e822837770f0de61e2157136dfcc0b8365b",
+    "test_sha256": "123562545fe32f67af7e3382981966ced81d81e93e016427322b863c7f078564"
+  },
+  "versions": {
+    "laya": "0.4.21",
+    "torch": "2.7.1+cu126",
+    "transformers": "4.53.2",
+    "scipy": "1.18.1"
+  }
+}
