@@ -7,9 +7,12 @@
 
 {%block content%}
 	<style>
-		th, tr{text-align: center;}
+		.api-docs th, .api-docs td {text-align: center; vertical-align: middle;}
+		.api-docs .card {max-width: 100%;}
+		.api-docs pre {direction: ltr; text-align: left; background: #182332; color: #e6edf7; padding: 18px; border-radius: 10px; overflow-x: auto; font-size: 13px;}
+		.api-docs p, .api-docs li {line-height: 1.9;}
 	</style>
-	<div class="container-fluid">
+	<div class="container-fluid api-docs">
 		<div class="card card-body bg-light shadow p-3 mx-auto" style="border-radius: 15px; width: 30rem;">
 			<h5 class="card-h5-title">api key</h5>
 
@@ -26,17 +29,18 @@
 
 			<div class="input-group mb-3 mt-4">
 				<span class="input-group-text bg-success" style="color: #fff;">POST</span>
-				<input type="text" class="form-control" readonly value="{{request.get_host}}/analyze_comment/" style="background: #ebebeb; font-family: Arial;" dir="ltr">
+				<input type="text" class="form-control" readonly value="{{request.scheme}}://{{request.get_host}}/analyze_comment/" style="background: #ebebeb; font-family: Arial;" dir="ltr">
 				<span class="input-group-text">URL</span>
 			</div>
 
+			<p>درخواست را با هدر <code dir="ltr">Content-Type: application/json</code> ارسال کنید. کلید API در بدنهٔ درخواست قرار می‌گیرد. درخواست موفق، دیدگاه و احتمال‌های مدل را در حساب شما ذخیره می‌کند و نتیجهٔ تحلیل را برمی‌گرداند.</p>
 			<div class="accordion accordion-flush mt-2" id="params_acc">
 				<div class="accordion-item">
 					<h2 class="accordion-header">
 						<button class="accordion-button" type="button" data-bs-toggle="collapse" aria-expanded="true" data-bs-target="#params_acc1">پارامترها</button>
 					</h2>
 					<div id="params_acc1" class="accordion-collapse collapse show" data-bs-parent="#params_acc">
-						<div class="accordion-body">
+						<div class="accordion-body table-responsive">
 							<table class="table table-striped table-hover table-bordered" dir="ltr">
 								<thead>
 									<tr>
@@ -57,25 +61,82 @@
 										<td><b>text</b></td>
 										<td>String</td>
 										<td>الزامی</td>
-										<td dir="rtl">متن پیام/دیدگاه</td>
+										<td dir="rtl">متن پیام/دیدگاه؛ رشتهٔ غیرخالی</td>
 									</tr>
 									<tr>
 										<td><b>tag</b></td>
 										<td>String</td>
 										<td>اختیاری</td>
-										<td dir="rtl">برچسب این پیام/دیدگاه</td>
+										<td dir="rtl">برچسب دیدگاه؛ پیش‌فرض رشتهٔ خالی</td>
 									</tr>
 									<tr>
 										<td><b>date</b></td>
 										<td>String</td>
 										<td>اختیاری</td>
-										<td dir="rtl">تاریخ میلادی ایجاد کامنت با<br>فرمت YYYY-MM-DD HH:MM</td>
+										<td dir="rtl">تاریخ میلادی با فرمت <code dir="ltr">YYYY-MM-DD HH:MM</code> یا <code dir="ltr">YYYY-MM-DD</code>؛ در صورت حذف یا ارسال رشتهٔ خالی، زمان فعلی سرور استفاده می‌شود.</td>
 									</tr>
 								</tbody>
 							</table>
 						</div>
 					</div>
 				</div>
+			</div>
+			<h6 class="mt-4">نمونهٔ بدنهٔ درخواست</h6>
+			<pre><code>{
+  "api_key": "YOUR_API_KEY",
+  "text": <span dir="rtl">"کیفیتش خوب بود، پیشنهادش می‌کنم."</span>,
+  "tag": "product-review",
+  "date": "2026-12-10 14:30"
+}</code></pre>
+			<h6 class="mt-4">پاسخ موفق — HTTP 200</h6>
+			<p>نمونهٔ زیر صرفاً برای توضیح ساختار پاسخ است و پیش‌بینی متن بالا نیست:</p>
+			<pre><code>{
+  "predictions": {
+    "recommendation": {
+      "label": "not_recommended",
+      "recommended_probability": 0.12
+    },
+    "offensivity": {
+      "label": "non_offensive",
+      "offensive_probability": 0.2
+    }
+  },
+  "moderation": {
+    "action": "review",
+    "risk_level": "low_risk",
+    "signals": {
+      "lexicon": {
+        "flagged": true,
+        "matched_terms": ["احمق"]
+      }
+    }
+  }
+}</code></pre>
+			<h6 class="mt-4">تفسیر خروجی</h6>
+			<ul>
+				<li><code>recommended_probability</code>: احتمال پیشنهاد محصول یا خدمت، بین صفر و یک. مقدار ۰٫۵ یا بیشتر، برچسب <code>recommended</code> و مقدار کمتر، <code>not_recommended</code> می‌گیرد.</li>
+				<li><code>offensive_probability</code>: احتمال توهین‌آمیزبودن، بین صفر و یک. مقدار ۰٫۵ یا بیشتر، برچسب <code>offensive</code> و مقدار کمتر، <code>non_offensive</code> می‌گیرد.</li>
+				<li>این احتمال‌ها همیشه متعلق به کلاس مثبت هر مدل‌اند؛ اطمینان به برچسب انتخاب‌شده نیستند. شناسایی ناسزا احتمال‌ها یا برچسب‌های مدل را تغییر نمی‌دهد.</li>
+				<li><code>risk_level</code>: فقط بر اساس مدل توهین تعیین می‌شود؛ برای <code>offensive</code> برابر <code>high_risk</code> و در غیر این صورت <code>low_risk</code> است.</li>
+				<li><code>signals.lexicon.flagged</code>: وجود واژه یا عبارت ناسزا در واژه‌نامه را با مقدار Boolean نشان می‌دهد. <code>matched_terms</code> فهرست تطبیق‌های نرمال‌شده و بدون تکرار است؛ اگر تطبیقی نباشد، آرایهٔ خالی برمی‌گردد.</li>
+				<li><code>action</code>: اگر ناسزایی پیدا شود یا ریسک مدل بالا باشد، <code>review</code> (بررسی انسانی)؛ در غیر این صورت <code>approve</code> (پیشنهاد تأیید اولیه).</li>
+			</ul>
+			<p>تصمیم بررسی مستقل از پیش‌بینی‌های مدل است. وجود واژهٔ ناسزا به‌تنهایی توهین قطعی را اثبات نمی‌کند و هیچ‌یک از این خروجی‌ها باعث حذف یا رد خودکار دیدگاه نمی‌شود.</p>
+			<h6 class="mt-4">پاسخ‌های خطا</h6>
+			<pre><code>{
+  "status": "failed",
+  "message": "Text is required."
+}</code></pre>
+			<div class="table-responsive">
+				<table class="table table-striped table-bordered">
+					<thead><tr><th>کد HTTP</th><th>message</th><th>علت</th></tr></thead>
+					<tbody>
+						<tr><td>401</td><td dir="ltr">API key is required.</td><td>کلید API ارسال نشده یا خالی است.</td></tr>
+						<tr><td>401</td><td dir="ltr">Invalid API key.</td><td>کلید API معتبر نیست.</td></tr>
+						<tr><td>400</td><td dir="ltr">Text is required.</td><td>متن ارسال نشده، رشته نیست یا فقط فاصله دارد.</td></tr>
+						<tr><td>400</td><td dir="ltr">Invalid date format.</td><td>رشتهٔ تاریخ با فرمت‌های پذیرفته‌شده مطابقت ندارد.</td></tr>
+					</tbody>
+				</table>
 			</div>
 		</div>
 	</div>

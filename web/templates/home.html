@@ -197,17 +197,52 @@
 	                    <h2 class="color-linear d-inline-block mb-20 wow animate__animated animate__fadeInUp" id="about_us">درباره واژه&zwnj;کاو</h2>
 	                    <p style="line-height: 2;">پروژه واژه&zwnj;کاو یک API هوشمند مبتنی بر پردازش زبان طبیعی (NLP) است که به‌صورت تخصصی برای زبان فارسی توسعه یافته است. این سرویس به کسب‌وکارها و پلتفرم‌ها این امکان را می‌دهد که نظرات کاربران را به‌صورت خودکار تحلیل کنند. واژه&zwnj;کاو قادر است احساس کلی کامنت‌ها را شناسایی کرده و تشخیص دهد که آیا نویسنده محصول یا خدمت را توصیه می‌کند یا خیر. همچنین این API می‌تواند وجود عبارت‌های توهین‌آمیز و نامناسب را در متن تشخیص دهد و برای جلوگیری از انتشار یا بررسی دقیق‌تر علامت‌گذاری کند. این ابزار به بهبود کیفیت تعاملات کاربران، افزایش رضایت مشتریان و مدیریت بهتر محتوا در شبکه‌های اجتماعی، فروشگاه‌های اینترنتی، و پلتفرم‌های مختلف کمک می‌کند.</p>
 
-	                    <div class="card-blog-1 bs-mt-4 pt-0 mx-auto" style="width: 60rem; max-width: 100%;" id="demo_card">
-                            {% csrf_token %}
-							<div class="card-info">
-                            	<h3 class="color-linear text-center">پیش&zwnj;نمایش</h3>
-								<div class="col-7 mx-auto mt-3">
-                            		<textarea class="form-control" placeholder="متن را وارد کنید" rows="3" id="text_input"></textarea>
-                            	</div>
-                            	
-								<div class="text-center mt-3"><button class="btn btn-linear d-none d-sm-inline-block hover-up hover-shadow" onclick="send_data()">بررسی</button></div>
+                        <section class="vk-demo" id="demo_card" dir="rtl" aria-labelledby="demo-title">
+                            <div class="vk-demo-heading">
+                                <span class="vk-demo-eyebrow">واژه‌کاو را امتحان کنید</span>
+                                <h3 id="demo-title" class="color-linear">پشت این کلمات چیست؟</h3>
+                                <p>یک دیدگاه بنویسید؛ پیشنهاد خرید، احتمال توهین و نتیجهٔ بررسی را ببینید.</p>
                             </div>
-                        </div>
+                            <form id="demo-form" method="post" action="{% url 'core:home' %}">
+                                {% csrf_token %}
+                                <label for="text_input" class="vk-demo-label">متن دیدگاه</label>
+                                <textarea id="text_input" name="text" rows="4" placeholder="مثلاً: کیفیتش خوب بود و از خریدم راضی‌ام، پیشنهادش می‌کنم." required aria-describedby="demo-hint"></textarea>
+                                <div class="vk-demo-toolbar">
+                                    <span id="demo-hint">متن این پیش‌نمایش ذخیره نمی‌شود.</span>
+                                    <button type="submit" id="demo-submit" class="btn btn-linear">تحلیل دیدگاه <i class="fas fa-arrow-left" aria-hidden="true"></i></button>
+                                </div>
+                            </form>
+                            <p id="demo-loading" class="vk-demo-loading" role="status" hidden><span class="vk-demo-spinner" aria-hidden="true"></span>در حال بررسی دیدگاه شما…</p>
+                            <p id="demo-error" class="vk-demo-error" role="alert" hidden></p>
+                            <div id="demo-result" class="vk-demo-result" aria-live="polite" aria-atomic="true" hidden>
+                                <div class="vk-demo-section-label">نتیجهٔ تحلیل</div>
+                                <div id="demo-decision" class="vk-demo-decision" data-action="approve">
+                                    <span class="vk-demo-decision-icon"><i id="demo-decision-icon" class="fas fa-check" aria-hidden="true"></i></span>
+                                    <div><h4 id="demo-decision-title"></h4><p id="demo-decision-reason"></p></div>
+                                </div>
+                                <div class="vk-demo-predictions">
+                                    <article class="vk-demo-metric">
+                                        <span class="vk-demo-metric-title">پیشنهاد خرید</span>
+                                        <h4 id="demo-recommendation-label"></h4>
+                                        <div class="vk-demo-value"><span>احتمال پیشنهاد</span><strong id="demo-recommendation-value"></strong></div>
+                                        <div class="vk-demo-meter" aria-hidden="true"><span id="demo-recommendation-bar"></span></div>
+                                        <p>برآورد مدل از پیشنهاد محصول یا خدمت</p>
+                                    </article>
+                                    <article class="vk-demo-metric">
+                                        <span class="vk-demo-metric-title">تشخیص توهین</span>
+                                        <h4 id="demo-offensive-label"></h4>
+                                        <div class="vk-demo-value"><span>احتمال توهین</span><strong id="demo-offensive-value"></strong></div>
+                                        <div class="vk-demo-meter vk-demo-meter-offensive" aria-hidden="true"><span id="demo-offensive-bar"></span></div>
+                                        <p id="demo-risk"></p>
+                                    </article>
+                                </div>
+                                <div class="vk-demo-lexicon">
+                                    <div class="vk-demo-lexicon-heading"><h4>بررسی واژه‌نامه</h4><span id="demo-lexicon-status"></span></div>
+                                    <div id="demo-matched-terms" class="vk-demo-terms"></div>
+                                </div>
+                                <p class="vk-demo-note"><i class="fas fa-info-circle" aria-hidden="true"></i> این نتیجه یک پیشنهاد است؛ وجود یک واژه به‌تنهایی به معنای توهین قطعی نیست.</p>
+                            </div>
+                        </section>
 
 	                    <div class="row align-items-end" style="margin-top: 6rem;">
 	                        <div class="col-lg-9 wow animate__animated animate__fadeIn">

@@ -30,6 +30,14 @@ class CommentAnalyzer:
 
 		BASE_DIR = Path(__file__).resolve().parent
 
+		# Load the exported vocabulary once per analyzer instance.
+		self.lexicon_normalizer = hazm.Normalizer()
+		self.lexicon_token_pattern = re.compile(r"[^\W_]+", flags=re.UNICODE)
+		lexicon_path = BASE_DIR / "models" / "offensive_detection_lexicon.txt"
+		self.lexicon_index = self._build_lexicon_index(
+			lexicon_path.read_text(encoding="utf-8-sig").splitlines()
+		)
+
 		self.offensive_detection_pipeline=joblib.load(
 			BASE_DIR / "models" / "offensive_detection_pipeline.joblib"
 		)
@@ -58,6 +66,38 @@ class CommentAnalyzer:
 		self.recommendation_max_len = training["max_len"] or self.recommendation_agent.cfg["max_len"]
 		self.recommendation_head_max_len = training["head_max_len"] or self.recommendation_agent.cfg["head_max_len"]
 
+
+	def _lexicon_tokens(self, text):
+		if not isinstance(text, str):
+			raise TypeError("Lexicon input must be a string.")
+		text = self.lexicon_normalizer.normalize(text).replace("آ", "ا").replace("\u200c", " ")
+		return tuple(self.lexicon_token_pattern.findall(text))
+
+	def _build_lexicon_index(self, terms):
+		by_length = {}
+		for term in terms:
+			tokens = self._lexicon_tokens(term)
+			if tokens:
+				by_length.setdefault(len(tokens), set()).add(tokens)
+		if not by_length:
+			raise ValueError("The lexicon contains no usable terms.")
+		return by_length
+
+	def detect_lexicon(self, text, lexicon_index=None):
+		if lexicon_index is None:
+			lexicon_index = self.lexicon_index
+		tokens = self._lexicon_tokens(text)
+		matched_terms = []
+		seen = set()
+		for start in range(len(tokens)):
+			for size in sorted(lexicon_index):
+				if start + size > len(tokens):
+					break
+				phrase = tokens[start:start + size]
+				if phrase in lexicon_index[size] and phrase not in seen:
+					seen.add(phrase)
+					matched_terms.append(" ".join(phrase))
+		return {"lexicon_match": bool(matched_terms), "matched_terms": matched_terms}
 
 	def remove_chars(self, text, chars):
 		for char in chars: text=text.replace(char, " ")
@@ -129,6 +169,38 @@ class CommentAnalyzer:
 		return {
 			"recommendation_percent": recommendation_result,
 			"offensivity_percent": offensive_result
+		}
+
+
+	def analyze(self, comment):
+		"""Return independent predictions and the combined moderation decision."""
+		prediction = self.predict(comment)
+		lexicon = self.detect_lexicon(comment)
+		recommended_probability = float(prediction["recommendation_percent"])
+		offensive_probability = float(prediction["offensivity_percent"])
+		is_offensive = offensive_probability >= 0.5
+		flagged = bool(lexicon["lexicon_match"])
+		return {
+			"predictions": {
+				"recommendation": {
+					"label": "recommended" if recommended_probability >= 0.5 else "not_recommended",
+					"recommended_probability": recommended_probability,
+				},
+				"offensivity": {
+					"label": "offensive" if is_offensive else "non_offensive",
+					"offensive_probability": offensive_probability,
+				},
+			},
+			"moderation": {
+				"action": "review" if flagged or is_offensive else "approve",
+				"risk_level": "high_risk" if is_offensive else "low_risk",
+				"signals": {
+					"lexicon": {
+						"flagged": flagged,
+						"matched_terms": lexicon["matched_terms"],
+					},
+				},
+			},
 		}
 
 
