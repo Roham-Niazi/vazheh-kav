@@ -2,6 +2,7 @@ import joblib
 import hazm
 import emoji
 import string
+import re
 import json
 import laya
 import math
@@ -65,19 +66,17 @@ class CommentAnalyzer:
 	def preprocess_offensive(self, text):
 		if not isinstance(text, str):
 			return None
-		seen_emoji = set()
-		protected_tokens = set()
+		# Drop whitespace-delimited mentions and @URL tokens.
+		text = re.sub(r"(?<!\S)@\S+", " ", text)
+		protected_tokens = {}
 
-		def replace_emoji(value, data):
-			if value in seen_emoji:
-				return " "
-			seen_emoji.add(value)
+		def protect_emoji(value, data):
 			token = emoji_token(value)
-			protected_tokens.add(token)
+			protected_tokens[token] = value
 			return " " + token + " "
 
-		# Keep the first occurrence of each exact emoji sequence per comment.
-		text = emoji.replace_emoji(text.lower(), replace=replace_emoji)
+		# Protect every emoji, including repeats, until text cleanup is complete.
+		text = emoji.replace_emoji(text.lower(), replace=protect_emoji)
 		text = self.remove_chars(text, string.punctuation + '؟،')
 		text = self.normalizer.normalize(text).replace('آ', 'ا')
 		text = self.remove_chars(text, '۰۱۲۳۴۵۶۷۸۹')
@@ -86,7 +85,9 @@ class CommentAnalyzer:
 			else self.lemmatizer.lemmatize(token).split("#")[0]
 			for token in self.word_tokenizer.tokenize(text)
 		]
-		return " ".join(tokens) if tokens else None
+		# Restore exact tokens so a short emoji cannot corrupt a longer sequence.
+		processed = " ".join(protected_tokens.get(token, token) for token in tokens)
+		return processed.strip() or None
 
 	def predict_recommendation(self, comment):
 		if not isinstance(comment, str) or not comment.strip():
