@@ -61,6 +61,12 @@ def analyze_comment(request):
 				status=400
 			)
 
+	if comment_analyzer.preprocess_offensive(text) is None:
+		return Response(
+			{"status": "failed", "message": "Text contains no analyzable content."},
+			status=status.HTTP_400_BAD_REQUEST
+		)
+
 	result = comment_analyzer.analyze(text)
 	predictions = result["predictions"]
 
