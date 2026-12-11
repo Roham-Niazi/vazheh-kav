@@ -1,52 +1,25 @@
-# Datasets
+# Project Data
 
-This directory contains the datasets used by **VazhehKav** for data preparation, experimentation, and machine learning model development.
+Raw datasets and generated Parquet files are excluded from Git. The paths and schemas below reflect the tracked notebooks; the raw files themselves are not distributed here.
 
-Dataset files are intentionally excluded from this repository because of their size and third-party ownership. Download the required files from their original sources and place them in this directory before running the relevant notebooks.
+## Offensive-detection inputs
 
-## 1. ParsOffensive Dataset
+| Source repository | Local file | Required structure | Labels used |
+|---|---|---|---|
+| [Naseza](https://github.com/amirivojdan/naseza) | `naseza.json` | JSON records with `text` and `label`; label is a list | Single-label `Normal` and `Offensive` records |
+| [Pars-OFF](https://github.com/KamyarDarvishi/Pars-OFF) | `Pars-OFF_all.csv` | UTF-8 CSV with `tweet` and `level_a` | `NOT` and `OFF` |
 
-| Property | Details |
-|---|---|
-| Source | [golnaz76gh/pars-offensive-dataset](https://github.com/golnaz76gh/pars-offensive-dataset) |
-| Required File | `ParsOffensive.xlsx` |
-| Format | Excel (`.xlsx`) |
-| Language | Persian |
-| Task | Offensive language detection |
-| Labels | `Offensive`, `Neutral` |
+The current notebook combines these sources, removes blank texts, conflicting labels and duplicates globally, repeats the audit after preprocessing, and samples 5,500 comments per class with seed 18. It reserves 20% for test (2,200 comments) and uses five training folds. `level_b` and `level_c` are not used. This local split is not an official benchmark split.
 
-ParsOffensive is described in its source repository as a manually annotated dataset containing 8,433 Persian Instagram comments.
+## Reviewed lexicon
 
-Download `ParsOffensive.xlsx` from the [original repository](https://github.com/golnaz76gh/pars-offensive-dataset) and place it in this directory.
+The notebook reads `data/Pars-OFF_KEY.txt`. Despite its filename, this is a **project-reviewed derivative of the Pars-OFF lexicon**, not the original upstream list. It was reviewed for this project and selected words were removed. The upstream authors should not be credited with these project-specific edits.
 
-Expected structure:
+The notebook uses this reviewed list as-is, without an automatic training-percentage filter, and exports it to [`web/services/models/offensive_detection_lexicon.txt`](../web/services/models/offensive_detection_lexicon.txt). That tracked export is the vocabulary loaded by Django. To reproduce the lexicon experiment from the repository, copy this export to `data/Pars-OFF_KEY.txt`; downloading the untouched upstream list would not reproduce the reviewed vocabulary.
 
-```text
-data/
-├── README.md
-└── ParsOffensive.xlsx
-```
+Normalization uses [Hazm](https://github.com/roshan-research/hazm); complete-token/phrase matching is defined in the notebook and service. The lexicon is separate from the calibrated ML pipeline and does not change its probabilities. Its earlier edits were informed by exploratory work; the repository does not contain a complete word-by-word removal history.
 
-### Citation
-
-If you use ParsOffensive in research or publish results based on it, cite the associated paper:
-
-> Ali Nazarizadeh, Minoo Sayyadpour, Omid Ebrahimkhani, Amirmasoud Iravani, Golnaz Ghannadan Shirazi, and Mojgan Behravan. "Parsoffensive: Persian Offensive Comments Dataset." *Proceedings of the 11th International Conference on Web Research (ICWR)*, 2025, pp. 100–104. https://doi.org/10.1109/ICWR65219.2025.11006224
-
-**BibTeX:**
-
-```bibtex
-@inproceedings{nazarizadeh2025parsoffensive,
-    author    = {Nazarizadeh, Ali and Sayyadpour, Minoo and Ebrahimkhani, Omid and Iravani, Amirmasoud and Ghannadan Shirazi, Golnaz and Behravan, Mojgan},
-    title     = {Parsoffensive: Persian Offensive Comments Dataset},
-    booktitle = {Proceedings of the 11th International Conference on Web Research (ICWR)},
-    year      = {2025},
-    pages     = {100--104},
-    doi       = {10.1109/ICWR65219.2025.11006224}
-}
-```
-
-## 2. Digikala Comments and Products Dataset
+## Recommendation data: Digikala Comments and Products Dataset
 
 | Property | Details |
 |---|---|
@@ -71,27 +44,10 @@ If the downloaded file has a different name, rename it to `digikala-comments.csv
 
 Keep product information files separate unless a notebook explicitly requires them.
 
-## Download and Setup
+## Generated recommendation data
 
-1. Open the original dataset source pages linked above.
-2. Download the datasets required by the notebooks you intend to run.
-3. Place the downloaded files in this `data/` directory.
-4. Make sure the filenames match the paths expected by the notebooks.
-5. Install the project's Python dependencies before running the notebooks.
+`prepare_data.ipynb` writes `train.parquet` and `test.parquet`. They contain `source_row`, `body`, `processed_body`, and `recommendation_status`; training rows also contain `fold`. The recorded split contains 7,995 training and 1,999 test rows. Recommendation experiments reuse these files rather than creating new splits.
 
-**Important:** Dataset filenames, formats, and schemas may change between releases. Check the original source pages and the corresponding notebook input paths if you encounter loading errors.
+## Attribution and usage
 
-## Licensing and Responsible Use
-
-The datasets referenced in this directory are maintained by third parties. VazhehKav does not claim ownership of these datasets or grant additional rights to use or redistribute them.
-
-Before using or redistributing any dataset, review its original source for:
-
-- License and usage terms.
-- Attribution and citation requirements.
-- Redistribution restrictions.
-- Commercial-use permissions.
-
-The ParsOffensive source repository provides a recommended academic citation, but does not clearly specify a dataset license. Contact the dataset maintainers for clarification when necessary.
-
-**Dataset files are excluded through the repository's `.gitignore`.** Only this README and other explicitly permitted project files should be committed. Do not upload downloaded datasets to this repository unless their licenses and source terms explicitly allow redistribution.
+Dataset and original lexicon rights remain with their respective owners; the project's MIT license does not grant rights to third-party data. Consult the source repositories linked above for dataset access, attribution requirements, and usage terms. Keep upstream attribution with downloaded data and distinguish it from the project's reviewed lexicon derivative.

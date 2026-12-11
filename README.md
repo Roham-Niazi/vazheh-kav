@@ -1,4 +1,4 @@
-﻿# VazhehKav | واژه‌کاو
+# VazhehKav | واژه‌کاو
 
 **VazhehKav** analyzes Persian comments using natural language processing and machine learning, with a Django web application for trying the models, collecting comments through an API, and viewing comment statistics.
 
@@ -7,13 +7,13 @@ Each comment is evaluated independently for:
 - **Purchase recommendation:** Whether the author recommends buying the product.
 - **Offensive content:** Whether the comment contains offensive language.
 
-The recommendation task uses the labels `recommended` and `not_recommended`. The interface displays these as positive and negative sentiment, while the model itself is trained to recognize purchase recommendations.
+The recommendation task uses the labels `recommended` and `not_recommended`. The home-page demo displays purchase-recommendation labels.
 
 ## 🎬 Demo
 
 Watch VazhehKav in action:
 
-https://github.com/user-attachments/assets/f1080d92-c675-45e9-bb48-f641c2a0e2eb
+https://github.com/user-attachments/assets/13edd3ca-dcc7-49e5-bc4f-cb7c0aef2784
 
 ## Features
 
@@ -30,19 +30,27 @@ Both models return scores from **0 to 1**: `recommendation_percent` for purchase
 
 ### Offensive Content Detection
 
-The offensive-detection notebook selects a **Logistic Regression** classifier with combined **word and character TF-IDF** features. Word features use 1–2 grams; character features use `char_wb` 3–5 grams. The selected configuration uses balanced class weights.
+The offensive-detection notebook selects a **sigmoid-calibrated LinearSVC** classifier with combined **word and character TF-IDF** features. Word features use 1–2 grams; character features use `char_wb` 3–5 grams. The selected configuration uses `C=0.3` without class weighting; sigmoid calibration uses out-of-fold training scores.
 
-Before inference, the service normalizes Persian text with Hazm, removes punctuation and Persian digits, and tokenizes the result. It preserves known verb forms and lemmatizes other words. Each distinct emoji sequence is retained once per comment as an encoded token.
+Before inference, the service normalizes Persian text with [Hazm](https://github.com/roshan-research/hazm), removes punctuation and Persian digits, and tokenizes the result. It preserves known verb forms and lemmatizes other words. Whitespace-delimited tokens beginning with `@` are removed. Original emoji sequences and repetitions are protected during cleanup and restored before vectorization; character features can use them.
 
 The vectorizer and classifier are stored together in `web/services/models/offensive_detection_pipeline.joblib`. The service applies text preprocessing before passing the comment to this pipeline.
 
 The training notebook compares five classifiers and multiple feature configurations using five-fold cross-validation, selecting by macro-F1. See [the offensive-detection notebook](notebooks/offensive_detection.ipynb).
 
+### Hybrid Moderation
+
+The service checks a project-reviewed lexicon independently of ML. It matches normalized complete tokens and contiguous phrases, including across punctuation, rather than substrings. The deployed vocabulary is `web/services/models/offensive_detection_lexicon.txt`; its provenance and project-specific edits are documented in [data/README.md](data/README.md#reviewed-lexicon).
+
+- `action` is `review` if the lexicon matches **or** the offensive probability is at least 0.5; otherwise it is `approve`.
+- `risk_level` is `high_risk` only when ML predicts offensive; otherwise it is `low_risk`, even if a lexicon match triggers review.
+- Lexicon matches do not change model probabilities. Review is a recommendation, not automatic deletion.
+
 ### Purchase Recommendation Detection
 
 The web application uses a **fine-tuned Laya model** with the **`jhu-clsp/mmBERT-base`** encoder. Its classification question asks whether the customer recommends buying the product, with two possible labels: `recommended` and `not_recommended`.
 
-This model receives the original comment with surrounding whitespace removed. It does not use the offensive model's Hazm preprocessing. The service reads the probability assigned to `recommended` from Laya's answer.
+This model receives the original comment with surrounding whitespace removed. It does not use the offensive model's [Hazm](https://github.com/roshan-research/hazm) preprocessing. The service computes FP32 raw logits and applies `softmax(logits / temperature)` using the exported temperature of approximately **6.9439**. It reads this setting from `temperature_scaling.json` and applies it explicitly outside Laya.
 
 The checkpoint, tokenizer, question definition, and training report are stored in `web/services/models/recommendation_detection_laya/`.
 
@@ -76,15 +84,21 @@ The three baseline approaches use five-fold training CV for configuration select
 
 Source: [model comparison notebook](notebooks/recommendation%20detection/compare_and_export.ipynb).
 
+Temperature scaling retains test accuracy of **92.20%**, while test NLL changes from **0.2936 to 0.2650**, binary Brier score from **0.0734 to 0.0705**, and 10-bin ECE from **0.0510 to 0.0082** on the raw-logit evaluation path.
+
+The comparison notebook also includes an **offline Laya + LLM experiment**. Comments with maximum calibrated probability below **0.93** are routed to an external LLM. The recorded hybrid achieves **92.45% accuracy** and **0.9244 macro-F1** on 1,999 rows. Its 406 answered rows include 57 corrected Laya errors and 52 newly introduced errors; unanswered rows retain Laya predictions. This experiment and routing threshold are not used by the web application.
+
 ### Offensive Content
 
-The selected model is evaluated on **2,709 reserved test comments**.
+The current experiment uses **2,200 balanced test comments** (1,100 per class). These results replace the earlier per-source experiment and are not directly comparable to its scores.
 
-| Accuracy | Macro-F1 | Offensive recall |
-|---:|---:|---:|
-| 87.23% | 0.8631 | 79.73% |
+| Method | Accuracy | Macro-F1 | Offensive recall |
+|---|---:|---:|---:|
+| Calibrated ML only | 83.14% | 0.8312 | 80.18% |
+| ML + reviewed lexicon (OR rule) | 83.64% | 0.8363 | 86.09% |
+| Reviewed lexicon only | 79.18% | 0.7878 | 65.36% |
 
-The selected configuration achieves a training CV macro-F1 of **0.8581**. The notebook describes the test results as exploratory because the data was examined in earlier experiments.
+The selected uncalibrated configuration achieves training CV macro-F1 **0.8355**. Final ML evaluation and export use sigmoid calibration. Results are exploratory because data and test errors informed earlier development, including lexicon edits.
 
 Source: [offensive-detection notebook](notebooks/offensive_detection.ipynb).
 
@@ -95,7 +109,7 @@ Source: [offensive-detection notebook](notebooks/offensive_detection.ipynb).
 | Backend and API | Python, Django, Django REST Framework |
 | Storage | SQLite, Django ORM |
 | Model inference and training | Scikit-learn, Joblib, Laya, PyTorch, Transformers, fastText |
-| Persian text processing | Hazm, Emoji |
+| Persian text processing | [Hazm](https://github.com/roshan-research/hazm), Emoji |
 | Data preparation and experiments | Jupyter notebooks, Pandas, NumPy, PyArrow, Matplotlib |
 | Web interface | Django templates, Bootstrap, jQuery, Chart.js, Notiflix |
 | Configuration | python-dotenv |
@@ -123,7 +137,7 @@ vazheh-kav/
 │   ├── core/              # Comment model, home page, and submission API
 │   ├── services/
 │   │   ├── comment_analysis.py
-│   │   └── models/        # Offensive pipeline and Laya checkpoint
+│   │   └── models/        # ML artifacts, reviewed lexicon, and calibration settings
 │   ├── static/            # Styles, scripts, fonts, images, and vendor assets
 │   ├── templates/         # Home page and account/dashboard templates
 │   └── manage.py
@@ -163,32 +177,40 @@ Content-Type: application/json
 }
 ```
 
-**Successful response — HTTP 200:**
+**Example successful response - HTTP 200 (illustrative scores):**
 
 ```json
 {
-  "status": "ok",
-  "message": "Comment created successfully."
+  "predictions": {
+    "recommendation": {"label": "recommended", "recommended_probability": 0.94},
+    "offensivity": {"label": "non_offensive", "offensive_probability": 0.08}
+  },
+  "moderation": {
+    "action": "approve",
+    "risk_level": "low_risk",
+    "signals": {"lexicon": {"flagged": false, "matched_terms": []}}
+  }
 }
 ```
 
-The API stores the text and both prediction scores under the account associated with the key. Its response confirms creation; it does not include prediction scores. Stored comments contribute to the account's dashboard statistics.
+The API stores the original text, tag, date, and both ML probabilities under the account associated with the key. It returns predictions and moderation signals. Moderation actions and matched terms are not stored; dashboard counts use the stored ML probabilities and the 0.5 threshold. The home-page demo returns the same analysis structure without storing a comment.
 
 ### Error Responses
 
 | HTTP status | Condition | `message` |
 |---|---|---|
-| `401` | Missing API key | `API key is required` |
-| `401` | Unknown API key | `Invalid API key` |
-| `400` | Missing, empty, or whitespace-only text | `Text is required` |
-| `400` | Unrecognized date format | `Invalid date format` |
+| `401` | Missing API key | `API key is required.` |
+| `401` | Unknown API key | `Invalid API key.` |
+| `400` | Missing, non-string, empty, or whitespace-only text | `Text is required.` |
+| `400` | Text becomes empty after preprocessing | `Text contains no analyzable content.` |
+| `400` | Unrecognized date format | `Invalid date format.` |
 
 These validation responses use the following structure:
 
 ```json
 {
   "status": "failed",
-  "message": "Text is required"
+  "message": "Text is required."
 }
 ```
 
