@@ -54,7 +54,7 @@ This model receives the original comment with surrounding whitespace removed. It
 
 The checkpoint, tokenizer, question definition, and training report are stored in `web/services/models/recommendation_detection_laya/`.
 
-The recommendation experiments compare four approaches:
+The recommendation experiments compare five approaches.
 
 | Approach | Method |
 |---|---|
@@ -62,6 +62,7 @@ The recommendation experiments compare four approaches:
 | fastText | Supervised text classification with tuned training parameters |
 | Frozen ParsBERT | Fixed ParsBERT embeddings with a selected SVC classifier |
 | Fine-tuned Laya | Multilingual encoder fine-tuning with RLCD loss; used by the web application |
+| Fine-tuned ALBERT | Persian `shekar-ai/albert-base-v2-persian-zwnj-shiraz-mlm` fine-tuned for binary classification on Hazm-normalized comments |
 
 See the [recommendation notebooks](notebooks/recommendation%20detection) for preparation, training, comparison, and checkpoint export.
 
@@ -76,17 +77,38 @@ The comparison notebook evaluates the saved models on **1,999 shared test commen
 | Approach | Test accuracy | Test macro-F1 |
 |---|---:|---:|
 | Fine-tuned Laya | 92.20% | 0.9220 |
+| Fine-tuned ALBERT (epoch 3) | 92.15% | 0.9215 |
 | TF-IDF + calibrated LinearSVC | 90.65% | 0.9065 |
 | fastText | 90.05% | 0.9004 |
 | Frozen ParsBERT + SVC | 89.59% | 0.8959 |
 
-The three baseline approaches use five-fold training CV for configuration selection. Laya uses a single validation fold and an internal calibration subset. These test results are exploratory because the test set was inspected during development; the original Laya training-data hashes were not retained, so its original split identity cannot be verified against the current files.
+TF-IDF, fastText, and frozen ParsBERT use five-fold cross-validation for model selection. Laya and ALBERT use fold 0 for validation. Laya also reserves 400 comments for calibration. The test results are exploratory because the test set was inspected during development. The original Laya training data hashes were not retained, so the exact split cannot be verified against the current files.
+
+The [ALBERT experiment](notebooks/recommendation%20detection/fine_tuned_albert.ipynb) selected epoch 3 because its validation loss was substantially lower than at epoch 5 (0.2660 vs. 0.4214) with similar validation macro-F1 (0.9224 vs. 0.9237). ALBERT's probabilities are uncalibrated.
 
 Source: [model comparison notebook](notebooks/recommendation%20detection/compare_and_export.ipynb).
 
 Temperature scaling retains test accuracy of **92.20%**, while test NLL changes from **0.2936 to 0.2650**, binary Brier score from **0.0734 to 0.0705**, and 10-bin ECE from **0.0510 to 0.0082** on the raw-logit evaluation path.
 
-The comparison notebook also includes an **offline Laya + LLM experiment**. Comments with maximum calibrated probability below **0.93** are routed to an external LLM. The recorded hybrid achieves **92.45% accuracy** and **0.9244 macro-F1** on 1,999 rows. Its 406 answered rows include 57 corrected Laya errors and 52 newly introduced errors; unanswered rows retain Laya predictions. This experiment and routing threshold are not used by the web application.
+#### Local recommendation latency
+
+The comparison notebook timed one comment at a time, from raw text through preprocessing and inference to class scores. Each model ran five warm-up requests followed by three shuffled passes over the same 100 test comments (300 timed requests). Timings exclude model loading, HTTP handling, and database writes.
+
+| Model | Device | Median (ms) | 95th percentile (ms) |
+|---|---|---:|---:|
+| fastText | CPU | 0.371 | 0.871 |
+| TF-IDF | CPU | 3.325 | 4.425 |
+| Fine-tuned ALBERT | Quadro P620 | 16.713 | 26.348 |
+| Frozen ParsBERT | Quadro P620 | 18.195 | 27.730 |
+| Calibrated Laya | Quadro P620 | 31.667 | 51.514 |
+
+On this hardware, ALBERT's median latency was about half of Laya's. Laya made one more correct prediction across the 1,999 test comments.
+
+#### Previous Laya + LLM experiment
+
+The offline LLM experiment was **removed from the current version of the comparison notebook**. The web application uses Laya alone for recommendation detection. The exported `routing_threshold` remains in the configuration, but neither the notebook nor the web application uses it to route comments.
+
+In the earlier experiment (commit `95e712e`), an external LLM reviewed all 406 comments for which Laya's highest calibrated class probability was below **0.93**. It corrected 57 errors and introduced 52, for a net gain of five correct predictions. The hybrid achieved **92.45% accuracy** and **0.9244 macro-F1** across all 1,999 test comments.
 
 ### Offensive Content
 
@@ -130,6 +152,7 @@ vazheh-kav/
 │       ├── fasttext.ipynb
 │       ├── frozen_parsbert_gridsearch.ipynb
 │       ├── fine_tuned_laya.ipynb
+│       ├── fine_tuned_albert.ipynb
 │       └── compare_and_export.ipynb
 ├── web/
 │   ├── accounts/          # Accounts, API keys, dashboard, and account documentation

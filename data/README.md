@@ -46,7 +46,11 @@ Keep product information files separate unless a notebook explicitly requires th
 
 ## Generated recommendation data
 
-`prepare_data.ipynb` writes `train.parquet` and `test.parquet`. They contain `source_row`, `body`, `processed_body`, and `recommendation_status`; training rows also contain `fold`. The recorded split contains 7,995 training and 1,999 test rows. Recommendation experiments reuse these files rather than creating new splits.
+[Data preparation](../notebooks/recommendation%20detection/prepare_data.ipynb) writes `train.parquet` (7,995 rows) and `test.parquet` (1,999 rows). Both contain `source_row`, `body`, `processed_body`, and `recommendation_status`. Training rows also contain `fold`.
+
+The fine-tuning experiments use the same 1,599 validation comments from fold 0. [ALBERT](../notebooks/recommendation%20detection/fine_tuned_albert.ipynb) normalizes the stripped `body` with Hazm and trains on all 6,396 remaining comments. [Laya](../notebooks/recommendation%20detection/fine_tuned_laya.ipynb) uses stripped raw text and reserves 400 of those comments for calibration, leaving 5,996 for weight updates.
+
+The [comparison notebook](../notebooks/recommendation%20detection/compare_and_export.ipynb) evaluates classification on all 1,999 test comments. For timing, it samples 100 of those comments with seed 18 and reuses them across all five models.
 
 ## Attribution and usage
 
