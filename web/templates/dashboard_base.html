@@ -8,7 +8,7 @@
 	{%block title%}
 	{%endblock%}
 
-	<link rel="shortcut icon" type="image/x-icon" href="/static/vendor/genz/imgs/template/favicon.svg">
+	<link rel="icon" type="image/svg+xml" href="{% static 'img/mark.svg' %}">
 	<link rel="stylesheet" href="{%static 'css/dashboard.css'%}">
 	<link rel="stylesheet" href="{%static 'vendor/fontawesome-free-6.2.0-web/css/all.css'%}">
 	<link rel="stylesheet" href="{%static 'vendor/bootstrap-icons-1.10.3/bootstrap-icons.css'%}">
@@ -41,13 +41,13 @@
 			font-family: Samim-FD, Arial, Helvetica, sans-serif;
 		}
 	</style>
-	<link rel="icon" type="image/x-icon" href="/static/img/favicon.ico">
     <link rel="stylesheet" href="{% static 'css/workspace.css' %}">
+    <link rel="stylesheet" href="{% static 'css/logo.css' %}">
 </head>
 <body class="ISans-R workspace">
     <aside id="workspace-menu" aria-label="منوی حساب">
         <div class="ws-brand">
-            <a href="{% url 'core:home' %}"><img src="{% static 'img/logo.png' %}" alt="واژه‌کاو" width="116"></a>
+            <a href="{% url 'core:home' %}">{% include 'logo.html' %}</a>
             <button type="button" class="ws-icon" id="menu-close" aria-label="بستن منو"><i class="bi bi-x-lg"></i></button>
         </div>
         <nav>

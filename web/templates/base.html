@@ -18,20 +18,21 @@
 		<link href="/static/vendor/dashboard/css/core-dark.css" rel="stylesheet">
 		<link href="/static/vendor/dashboard/css/theme-default-dark.css" rel="stylesheet">
 
-		<link rel="shortcut icon" type="image/x-icon" href="/static/vendor/genz/imgs/template/favicon.svg">
+		<link rel="icon" type="image/svg+xml" href="{% static 'img/mark.svg' %}">
 		<link href="/static/vendor/genz/css/style.css?v=2.0" rel="stylesheet">
 		<link href="/static/vendor/genz/css/style-rtl.css?v=2.0" rel="stylesheet">
 
 		<link href="/static/css/landing.css" rel="stylesheet">
 		{%block title%}
 		{%endblock%}
+		<link rel="stylesheet" href="{% static 'css/logo.css' %}">
 	</head>
 
 	<body>
 		<div id="preloader-active">
 		    <div class="preloader d-flex align-items-center justify-content-center">
 		        <div class="preloader-inner position-relative">
-		            <div class="text-center"><img class="mb-10" src="/static/vendor/genz/imgs/template/favicon.svg" alt="GenZ">
+		            <div class="text-center"><img class="mb-10" src="{% static 'img/mark.svg' %}" width="42" alt="">
 		                <div class="preloader-dots"></div>
 		            </div>
 		        </div>
@@ -40,7 +41,7 @@
 		<header class="header sticky-bar bg-gray-900">
 		    <div class="container">
 		        <div class="main-header">
-		            <div class="header-logo"><a class="d-flex" href="{%url 'core:home'%}"><img class="logo-night" alt="GenZ" src="/static/img/logo.png"><img class="d-none logo-day" alt="GenZ" src="/static/vendor/genz/imgs/template/logo-day.svg"></a></div>
+		            <div class="header-logo"><a class="d-flex" href="{%url 'core:home'%}">{% include 'logo.html' %}</a></div>
 		            <div class="header-nav">
 		                <nav class="nav-main-menu d-none d-xl-block">
 		                    <ul class="main-menu">
@@ -67,7 +68,7 @@
 		<div class="mobile-header-active mobile-header-wrapper-style perfect-scrollbar bg-gray-900">
 		    <div class="mobile-header-wrapper-inner">
 		        <div class="mobile-header-content-area">
-		            <div class="mobile-logo border-gray-800"><a class="d-flex" href="index.html"><img class="logo-night" alt="GenZ" src="/static/img/logo.png"><img class="d-none logo-day" alt="GenZ" src="/static/vendor/genz/imgs/template/logo-day.svg"></a></div>
+		            <div class="mobile-logo border-gray-800"><a class="d-flex" href="{% url 'core:home' %}">{% include 'logo.html' %}</a></div>
 		            <div class="perfect-scroll">
 		                <div class="mobile-menu-wrap mobile-header-border">
 		                    <nav class="mt-15">
@@ -97,8 +98,7 @@
 		            <div class="row">
 		                <div class="col-12 col-lg-6 mb-30">
 		                	<a class="wow animate__animated animate__fadeInUp" href="{%url 'core:home'%}">
-		                		<img class="logo-night" src="/static/img/logo.png" width="116" alt="Genz">
-		                		<img class="d-none logo-day" alt="GenZ" src="/static/img/logo.png">
+		                        {% include 'logo.html' %}
 		                	</a>
 
 		                    <h6 class="color-white mb-5 wow animate__animated animate__fadeInUp">آدرس</h6>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 504 476">
+  <title>واژه‌کاو</title>
+  <defs>
+    <linearGradient id="top" x2="1" y2="1">
+      <stop stop-color="#40eeff"/>
+      <stop offset="1" stop-color="#04c0f3"/>
+    </linearGradient>
+    <linearGradient id="face" x2=".8" y2="1">
+      <stop stop-color="#03a7f2"/>
+      <stop offset=".52" stop-color="#20dafb"/>
+      <stop offset="1" stop-color="#0099ed"/>
+    </linearGradient>
+    <linearGradient id="side" x2=".3" y2="1">
+      <stop stop-color="#087ada"/>
+      <stop offset="1" stop-color="#00499e"/>
+    </linearGradient>
+  </defs>
+  <!-- ک -->
+  <path fill="url(#face)" d="M1 191 77 235V264H213L100 194 154 153 237 204V330Q237 335 232 335H6Q1 335 1 330Z"/>
+  <path fill="url(#side)" d="M1 191 77 235V264L2 334Z"/>
+  <path fill="url(#top)" d="M1 191 71 146Q77 142 77 148V240ZM100 190V125Q100 120 105 117L310 1Q315 -2 315 4V65Q315 70 311 72L105 194Q100 197 100 190Z"/>
+  <!-- و -->
+  <path fill="url(#face)" fill-rule="evenodd" d="M256 130 375 59Q379 56 384 59L502 129V311Q502 322 493 328L330 429H74L1 475V398Q1 394 5 392L74 348H314L350 327 260 267Q256 264 256 259Z M313 172V220L323 225 311 261 353 235 379 240 432 208V166L378 132Z"/>
+  <path fill="url(#side)" d="M443 169 502 129V311Q502 322 493 328L443 361Z"/>
+  <path fill="url(#top)" d="M256 130 375 59Q379 56 384 59L502 129 443 171 378 132 313 172Z"/>
+</svg>

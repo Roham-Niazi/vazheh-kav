@@ -1,0 +1,22 @@
+.vk-logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 144px;
+    max-width: 100%;
+    vertical-align: middle;
+}
+
+.vk-logo img {
+    width: 29.5%;
+    height: auto;
+    object-fit: contain;
+}
+
+.vk-logo img + img {
+    width: 63%;
+}
+
+.theme-day .vk-logo img + img {
+    filter: brightness(0.2);
+}
