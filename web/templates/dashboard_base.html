@@ -12,7 +12,6 @@
 	<link rel="stylesheet" href="{%static 'css/dashboard.css'%}">
 	<link rel="stylesheet" href="{%static 'vendor/fontawesome-free-6.2.0-web/css/all.css'%}">
 	<link rel="stylesheet" href="{%static 'vendor/bootstrap-icons-1.10.3/bootstrap-icons.css'%}">
-	<link rel="stylesheet" href="{%static 'vendor/perfect_scrollbar/perfect_scrollbar.css'%}">
 	<link rel="stylesheet" href="{%static 'vendor/bootstrap/bootstrap.rtl.min.css'%}">
 
 	<link rel="stylesheet" href="{%static 'css/landing.css'%}">
@@ -43,64 +42,36 @@
 		}
 	</style>
 	<link rel="icon" type="image/x-icon" href="/static/img/favicon.ico">
+    <link rel="stylesheet" href="{% static 'css/workspace.css' %}">
 </head>
-<body class="ISans-R" dir="rtl">
-	<div id="app">
-		<div id="sidebar" class="active">
-			<div class="sidebar-wrapper active bg-light">
-				<div class="sidebar-header">
-					<div class="d-flex justify-content-between">
-						<div class="toggler">
-							<a href="#" class="sidebar-hide d-xl-none d-block"><i class="bi bi-x bi-middle"></i></a>
-						</div>
-					</div>
-				</div>
-				<div class="sidebar-menu">
-					<ul class="menu-dashboard">
-						<li class="sidebar-title">فهرست</li>
-						<li class="sidebar-item">
-							<a href="{%url 'accounts:dashboard'%}" class='sidebar-link'>
-								<i class="bi bi-grid-fill"></i>
-								<span>پیشخوان</span>
-							</a>
-						</li>
-						<li class="sidebar-item">
-							<a href="{%url 'core:home'%}" class='sidebar-link'>
-								<i class="bi bi-house-door-fill"></i>
-								<span>صفحه اصلی</span>
-							</a>
-						</li>
-						<li class="sidebar-item">
-							<a href="{%url 'accounts:documentation'%}" class='sidebar-link'>
-								<i class="bi bi-file-earmark-fill"></i>
-								<span>مستندات</span>
-							</a>
-						</li>
-						<li class="sidebar-item">
-							<a href="{%url 'accounts:change_password'%}" class='sidebar-link'>
-								<i class="bi bi-key-fill"></i>
-								<span>تغییر رمز عبور</span>
-							</a>
-						</li>
-					</ul>
-				</div>
-				<button class="sidebar-toggler btn x"><i data-feather="x"></i></button>
-			</div>
-		</div>
-		<div id="main">
-			<header class="mb-3">
-				<a href="#" class="burger-btn d-block d-xl-none">
-					<i class="bi bi-justify fs-3"></i>
-				</a>
-			</header>
-
-			{%block content%}
-			{%endblock%}
-		</div>
-	</div>
-
-	<script src="{%static 'vendor/perfect_scrollbar/perfect_scrollbar.min.js'%}"></script>
-	<script src="{%static 'vendor/bootstrap/bootstrap.bundle.min.js'%}"></script>
-	<script src="{%static 'js/dashboard.js'%}"></script>
+<body class="ISans-R workspace">
+    <aside id="workspace-menu" aria-label="منوی حساب">
+        <div class="ws-brand">
+            <a href="{% url 'core:home' %}"><img src="{% static 'img/logo.png' %}" alt="واژه‌کاو" width="116"></a>
+            <button type="button" class="ws-icon" id="menu-close" aria-label="بستن منو"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <nav>
+            {% with page=request.resolver_match.url_name %}
+            <a href="{% url 'accounts:dashboard' %}" {% if page == 'dashboard' %}aria-current="page"{% endif %}><i class="bi bi-grid"></i>پیشخوان</a>
+            <a href="{% url 'accounts:documentation' %}" {% if page == 'documentation' %}aria-current="page"{% endif %}><i class="bi bi-book"></i>مستندات API</a>
+            <a href="{% url 'accounts:change_password' %}" {% if page == 'change_password' %}aria-current="page"{% endif %}><i class="bi bi-key"></i>تغییر رمز عبور</a>
+            {% endwith %}
+            <a href="{% url 'core:home' %}"><i class="bi bi-house"></i>صفحهٔ اصلی</a>
+        </nav>
+        <div class="ws-account"><i class="bi bi-person-circle"></i><bdi>{{ request.user.phone }}</bdi>
+            <a href="{% url 'accounts:logout' %}" aria-label="خروج از حساب" title="خروج از حساب"><i class="bi bi-box-arrow-right"></i></a>
+        </div>
+    </aside>
+    <div id="menu-shade" hidden></div>
+    <main class="ws-main">
+        <header class="ws-top">
+            <button type="button" class="ws-icon" id="menu-toggle" aria-label="نمایش یا بستن منو" aria-controls="workspace-menu"><i class="bi bi-list"></i></button>
+            <span>واژه‌کاو</span><i class="bi bi-chevron-left"></i>
+            {% block section_name %}حساب کاربری{% endblock %}
+        </header>
+        {% block content %}{% endblock %}
+    </main>
+    <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+    <script src="{% static 'js/dashboard.js' %}"></script>
 </body>
 </html>

@@ -1,96 +1,83 @@
-{%extends "dashboard_base.html"%}
-
-{%block title%}
-<title>داشبورد | مستندات</title>
-{%endblock%}
-
-
-{%block content%}
-	<style>
-		.api-docs th, .api-docs td {text-align: center; vertical-align: middle;}
-		.api-docs .card {max-width: 100%;}
-		.api-docs pre {direction: ltr; text-align: left; background: #182332; color: #e6edf7; padding: 18px; border-radius: 10px; overflow-x: auto; font-size: 13px;}
-		.api-docs p, .api-docs li {line-height: 1.9;}
-	</style>
-	<div class="container-fluid api-docs">
-		<div class="card card-body bg-light shadow p-3 mx-auto" style="border-radius: 15px; width: 30rem;">
-			<h5 class="card-h5-title">api key</h5>
-
-			<div class="input-group mb-3 mt-4">
-				<input type="text" class="form-control" readonly value="{{api_key}}" style="background: #ebebeb; font-family: Arial;" dir="ltr">
-				<button class="btn btn-outline-primary" title="کپی کردن" onclick="copy_key()"><i class="bi bi-clipboard"></i></button>
-			</div>
-		</div>
-
-
-
-		<div class="card card-body bg-light shadow p-3 mx-auto mt-5" style="border-radius: 15px; width: 40rem;">
-			<h5 class="card-h5-title">نحوه استفاده</h5>
-
-			<div class="input-group mb-3 mt-4">
-				<span class="input-group-text bg-success" style="color: #fff;">POST</span>
-				<input type="text" class="form-control" readonly value="{{request.scheme}}://{{request.get_host}}/analyze_comment/" style="background: #ebebeb; font-family: Arial;" dir="ltr">
-				<span class="input-group-text">URL</span>
-			</div>
-
-			<p>درخواست را با هدر <code dir="ltr">Content-Type: application/json</code> ارسال کنید. کلید API در بدنهٔ درخواست قرار می‌گیرد. درخواست موفق، دیدگاه و احتمال‌های مدل را در حساب شما ذخیره می‌کند و نتیجهٔ تحلیل را برمی‌گرداند.</p>
-			<div class="accordion accordion-flush mt-2" id="params_acc">
-				<div class="accordion-item">
-					<h2 class="accordion-header">
-						<button class="accordion-button" type="button" data-bs-toggle="collapse" aria-expanded="true" data-bs-target="#params_acc1">پارامترها</button>
-					</h2>
-					<div id="params_acc1" class="accordion-collapse collapse show" data-bs-parent="#params_acc">
-						<div class="accordion-body table-responsive">
-							<table class="table table-striped table-hover table-bordered" dir="ltr">
-								<thead>
-									<tr>
-										<th scope="col">پارامتر</th>
-										<th scope="col">نوع</th>
-										<th scope="col">وضعیت</th>
-										<th scope="col">توضیحات</th>
-									</tr>
-								</thead>
-								<tbody>
-									<tr>
-										<td><b>api_key</b></td>
-										<td>String</td>
-										<td>الزامی</td>
-										<td dir="rtl">api key مخصوص شما</td>
-									</tr>
-									<tr>
-										<td><b>text</b></td>
-										<td>String</td>
-										<td>الزامی</td>
-										<td dir="rtl">متن پیام/دیدگاه؛ رشتهٔ غیرخالی</td>
-									</tr>
-									<tr>
-										<td><b>tag</b></td>
-										<td>String</td>
-										<td>اختیاری</td>
-										<td dir="rtl">برچسب دیدگاه؛ پیش‌فرض رشتهٔ خالی</td>
-									</tr>
-									<tr>
-										<td><b>date</b></td>
-										<td>String</td>
-										<td>اختیاری</td>
-										<td dir="rtl">تاریخ میلادی با فرمت <code dir="ltr">YYYY-MM-DD HH:MM</code> یا <code dir="ltr">YYYY-MM-DD</code>؛ در صورت حذف یا ارسال رشتهٔ خالی، زمان فعلی سرور استفاده می‌شود.</td>
-									</tr>
-								</tbody>
-							</table>
-						</div>
-					</div>
-				</div>
-			</div>
-			<h6 class="mt-4">نمونهٔ بدنهٔ درخواست</h6>
-			<pre><code>{
+{% extends "dashboard_base.html" %}
+{% load static %}
+{% block title %}<title>مستندات API | واژه‌کاو</title>{% endblock %}
+{% block section_name %}مستندات API{% endblock %}
+{% block content %}
+<div class="api-docs">
+    <div class="overview-head">
+        <h1>مستندات API</h1>
+        <nav aria-label="بخش‌های مستندات">
+            <a href="#request">درخواست</a>
+            <a href="#response">پاسخ</a>
+            <a href="#errors">خطاها</a>
+        </nav>
+    </div>
+    <section class="report-panel doc-access">
+        <h2><i class="bi bi-key"></i>اتصال به واژه‌کاو</h2>
+        <div class="doc-fields">
+            <div>
+                <label for="api-key">کلید اختصاصی شما</label>
+                <div class="ws-field" dir="ltr">
+                    <input id="api-key" readonly type="password" autocomplete="off" value="{{ api_key }}">
+                    <button type="button" aria-controls="api-key" aria-label="نمایش کلید" aria-pressed="false"><i class="bi bi-eye"></i></button>
+                    <button type="button" data-copy="api-key" aria-label="کپی کلید"><i class="bi bi-clipboard"></i></button>
+                </div>
+            </div>
+            <div>
+                <label for="api-url">نشانی تحلیل دیدگاه</label>
+                <div class="ws-field" dir="ltr">
+                    <span class="doc-badge">POST</span>
+                    <input id="api-url" readonly value="{{ request.scheme }}://{{ request.get_host }}{% url 'core:analyze_comment' %}">
+                    <button type="button" data-copy="api-url" aria-label="کپی نشانی"><i class="bi bi-clipboard"></i></button>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section id="request" class="report-panel doc-grid">
+        <div>
+            <h2><i class="bi bi-arrow-up-right"></i>ارسال درخواست</h2>
+            <p>کلید و متن دیدگاه را در بدنهٔ درخواست بفرستید. هدر درخواست را روی <code>Content-Type: application/json</code> تنظیم کنید.</p>
+            <dl>
+                <dt><code>api_key</code><span>الزامی</span></dt>
+                <dd>کلید اختصاصی حساب را جایگزین <code>YOUR_API_KEY</code> کنید.</dd>
+                <dt><code>text</code><span>الزامی</span></dt>
+                <dd>متن دیدگاه باید پس از پیش‌پردازش هم محتوای قابل تحلیل داشته باشد.</dd>
+                <dt><code>tag</code><span>اختیاری</span></dt>
+                <dd>برچسب برای فیلتر دیدگاه‌ها در پیشخوان. پیش‌فرض آن رشتهٔ خالی است.</dd>
+                <dt><code>date</code><span>اختیاری</span></dt>
+                <dd>تاریخ میلادی با قالب <code>YYYY-MM-DD</code> یا <code>YYYY-MM-DD HH:MM</code>. اگر آن را حذف کنید یا خالی بفرستید، زمان فعلی سرور ثبت می‌شود.</dd>
+            </dl>
+            <p>نوع هر چهار پارامتر رشته است.</p>
+        </div>
+        <div class="doc-example">
+            <div class="doc-bar"><span>نمونهٔ درخواست</span>
+                <button type="button" data-copy="json-0" aria-label="کپی نمونهٔ درخواست"><i class="bi bi-clipboard"></i> کپی</button>
+            </div>
+            <pre dir="ltr"><code id="json-0">{
   "api_key": "YOUR_API_KEY",
-  "text": <span dir="rtl">"کیفیتش خوب بود، پیشنهادش می‌کنم."</span>,
+  "text": "<bdi dir="rtl">کلمهٔ «احمق» در توضیحات محصول مناسب نیست.</bdi>",
   "tag": "product-review",
   "date": "2026-12-10 14:30"
 }</code></pre>
-			<h6 class="mt-4">پاسخ موفق — HTTP 200</h6>
-			<p>نمونهٔ زیر صرفاً برای توضیح ساختار پاسخ است و پیش‌بینی متن بالا نیست:</p>
-			<pre><code>{
+        </div>
+    </section>
+    <section id="response" class="report-panel doc-grid">
+        <div>
+            <h2><i class="bi bi-check-circle"></i>پاسخ موفق <span class="doc-badge" dir="ltr">200 OK</span></h2>
+            <p>دیدگاه و احتمال‌های مدل در حساب شما ذخیره می‌شوند. اعداد نمونه صرفاً برای توضیح پاسخ‌اند.</p>
+            <h3>پیش‌بینی مدل‌ها</h3>
+            <p><code>recommended_probability</code> احتمال پیشنهاد خرید و <code>offensive_probability</code> احتمال توهین را بین صفر و یک نشان می‌دهند.</p>
+            <p>از ۰٫۵ به بالا، برچسب‌ها به‌ترتیب <code>recommended</code> و <code>offensive</code> هستند. برای مقادیر کمتر، مدل‌ها <code>not_recommended</code> و <code>non_offensive</code> برمی‌گردانند.</p>
+            <h3>بررسی دیدگاه</h3>
+            <p>فقط تشخیص توهین توسط مدل، <code>risk_level</code> را به <code>high_risk</code> می‌رساند. در غیر این صورت مقدار آن <code>low_risk</code> است.</p>
+            <p>تطبیق با واژه‌نامه، <code>flagged</code> را فعال می‌کند و پیش‌بینی مدل‌ها را تغییر نمی‌دهد. <code>matched_terms</code> شامل عبارت‌های نرمال‌شده و بدون تکرار است و در صورت نبود تطبیق خالی است.</p>
+            <p>ریسک بالا یا تطبیق با واژه‌نامه به بررسی انسانی (<code>review</code>) می‌انجامد. در سایر موارد، پیشنهاد سیستم تأیید اولیه (<code>approve</code>) است. هیچ دیدگاهی خودکار حذف یا رد نمی‌شود.</p>
+        </div>
+        <div class="doc-example">
+            <div class="doc-bar"><span>نمونهٔ پاسخ</span>
+                <button type="button" data-copy="json-1" aria-label="کپی نمونهٔ پاسخ"><i class="bi bi-clipboard"></i> کپی</button>
+            </div>
+            <pre dir="ltr"><code id="json-1">{
   "predictions": {
     "recommendation": {
       "label": "not_recommended",
@@ -112,42 +99,33 @@
     }
   }
 }</code></pre>
-			<h6 class="mt-4">تفسیر خروجی</h6>
-			<ul>
-				<li><code>recommended_probability</code>: احتمال پیشنهاد محصول یا خدمت، بین صفر و یک. مقدار ۰٫۵ یا بیشتر، برچسب <code>recommended</code> و مقدار کمتر، <code>not_recommended</code> می‌گیرد.</li>
-				<li><code>offensive_probability</code>: احتمال توهین‌آمیزبودن، بین صفر و یک. مقدار ۰٫۵ یا بیشتر، برچسب <code>offensive</code> و مقدار کمتر، <code>non_offensive</code> می‌گیرد.</li>
-				<li>این احتمال‌ها همیشه متعلق به کلاس مثبت هر مدل‌اند؛ اطمینان به برچسب انتخاب‌شده نیستند. شناسایی ناسزا احتمال‌ها یا برچسب‌های مدل را تغییر نمی‌دهد.</li>
-				<li><code>risk_level</code>: فقط بر اساس مدل توهین تعیین می‌شود؛ برای <code>offensive</code> برابر <code>high_risk</code> و در غیر این صورت <code>low_risk</code> است.</li>
-				<li><code>signals.lexicon.flagged</code>: وجود واژه یا عبارت ناسزا در واژه‌نامه را با مقدار Boolean نشان می‌دهد. <code>matched_terms</code> فهرست تطبیق‌های نرمال‌شده و بدون تکرار است؛ اگر تطبیقی نباشد، آرایهٔ خالی برمی‌گردد.</li>
-				<li><code>action</code>: اگر ناسزایی پیدا شود یا ریسک مدل بالا باشد، <code>review</code> (بررسی انسانی)؛ در غیر این صورت <code>approve</code> (پیشنهاد تأیید اولیه).</li>
-			</ul>
-			<p>تصمیم بررسی مستقل از پیش‌بینی‌های مدل است. وجود واژهٔ ناسزا به‌تنهایی توهین قطعی را اثبات نمی‌کند و هیچ‌یک از این خروجی‌ها باعث حذف یا رد خودکار دیدگاه نمی‌شود.</p>
-			<h6 class="mt-4">پاسخ‌های خطا</h6>
-			<pre><code>{
+        </div>
+    </section>
+    <section id="errors" class="report-panel">
+        <h2><i class="bi bi-exclamation-circle"></i>خطاهای درخواست</h2>
+        <div class="doc-scroll">
+            <table>
+                <thead><tr><th>کد HTTP</th><th>پیام خطا</th><th>علت</th></tr></thead>
+                <tbody>
+                    <tr><td>401</td><td dir="ltr">API key is required.</td><td>کلید API ارسال نشده یا خالی است.</td></tr>
+                    <tr><td>401</td><td dir="ltr">Invalid API key.</td><td>کلید API معتبر نیست.</td></tr>
+                    <tr><td>400</td><td dir="ltr">Text is required.</td><td>متن ارسال نشده، رشته نیست یا فقط فاصله دارد.</td></tr>
+                    <tr><td>400</td><td dir="ltr">Text contains no analyzable content.</td><td>متن پس از پیش‌پردازش خالی می‌شود؛ مثلاً فقط شامل @user یا نشانه‌های نگارشی است.</td></tr>
+                    <tr><td>400</td><td dir="ltr">Invalid date format.</td><td>رشتهٔ تاریخ با فرمت‌های پذیرفته‌شده مطابقت ندارد.</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="doc-example">
+            <div class="doc-bar"><span>نمونهٔ خطا</span>
+                <button type="button" data-copy="json-2" aria-label="کپی نمونهٔ خطا"><i class="bi bi-clipboard"></i> کپی</button>
+            </div>
+            <pre dir="ltr"><code id="json-2">{
   "status": "failed",
   "message": "Text is required."
 }</code></pre>
-			<div class="table-responsive">
-				<table class="table table-striped table-bordered">
-					<thead><tr><th>کد HTTP</th><th>message</th><th>علت</th></tr></thead>
-					<tbody>
-						<tr><td>401</td><td dir="ltr">API key is required.</td><td>کلید API ارسال نشده یا خالی است.</td></tr>
-						<tr><td>401</td><td dir="ltr">Invalid API key.</td><td>کلید API معتبر نیست.</td></tr>
-						<tr><td>400</td><td dir="ltr">Text is required.</td><td>متن ارسال نشده، رشته نیست یا فقط فاصله دارد.</td></tr>
-						<tr><td>400</td><td dir="ltr">Text contains no analyzable content.</td><td>متن پس از پیش‌پردازش خالی می‌شود؛ مثلاً فقط شامل @user یا نشانه‌های نگارشی است.</td></tr>
-						<tr><td>400</td><td dir="ltr">Invalid date format.</td><td>رشتهٔ تاریخ با فرمت‌های پذیرفته‌شده مطابقت ندارد.</td></tr>
-					</tbody>
-				</table>
-			</div>
-		</div>
-	</div>
-
-
-
-	<script>
-		function copy_key(){
-			navigator.clipboard.writeText("{{api_key}}")
-			Notiflix.Notify.success("api key کپی شد", {rtl:true, position:"right-bottom", fontFamily:'IRANSansXFaNum-Regular, Arial, Helvetica, sans-serif'})
-		}
-	</script>
-{%endblock%}
+        </div>
+    </section>
+    <div class="doc-feedback" role="status"></div>
+</div>
+<script src="{% static 'js/documentation.js' %}"></script>
+{% endblock %}

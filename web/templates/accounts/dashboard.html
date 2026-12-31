@@ -1,37 +1,84 @@
-{%extends "dashboard_base.html"%}
-
-{%block title%}
-<title>داشبورد | پیشخوان</title>
-{%endblock%}
-
-
-{%block content%}
-	<div class="container-fluid">
-		{%csrf_token%}
-		<div class="card card-body bg-light mx-auto shadow rounded-15 mt-5" style="width: 50rem; max-width: 100%;" id="chart_card">
-			<h5 class="card-h5-title">آمار</h5>
-
-			<div class="input-group mt-3">
-				<span class="input-group-text">تگ</span>
-				<select class="form-control" onchange="update_chart(this.value)" id="tag_select">
-					<option value="">همه موارد</option>
-					{%for tag in tags%}
-					<option value="{{tag}}">{{tag}}</option>
-					{%endfor%}
-				</select>
-			</div>
-
-			<div id="charts_div">
-				<div class="mt-4" style="height: 300px">
-					<canvas id="recommendation_chart"></canvas>
-				</div>
-				<div class="mt-5" style="height: 300px">
-					<canvas id="offensivity_chart"></canvas>
-				</div>
-			</div>
-		</div>
-	</div>
-
-	<script src="/static/vendor/chart.js/chart.js"></script>
-	<script src="/static/js/dashboard2.js"></script>
-{%endblock%}
+{% extends "dashboard_base.html" %}
+{% load static %}
+{% block title %}<title>پیشخوان | واژه‌کاو</title>{% endblock %}
+{% block section_name %}پیشخوان{% endblock %}
+{% block content %}
+<section class="overview">
+    <div class="overview-head">
+        <h1>تحلیل دیدگاه‌ها</h1>
+        <div class="overview-filters">
+            {% csrf_token %}
+            <select id="tag-select" aria-label="فیلتر برچسب">
+                <option value="">همهٔ برچسب‌ها</option>
+                {% for tag in tags %}<option value="{{ tag }}">{{ tag }}</option>{% endfor %}
+            </select>
+            <div class="periods" role="group" aria-label="بازهٔ زمانی">
+                <button data-months="3" aria-pressed="false">۳ ماه</button>
+                <button data-months="6" aria-pressed="false">۶ ماه</button>
+                <button data-months="12" aria-pressed="true">۱۲ ماه</button>
+            </div>
+        </div>
+    </div>
+    <div id="report-status" role="status" class="report-panel">
+        <p>در حال دریافت آمار…</p>
+        <button id="retry" hidden>تلاش دوباره</button>
+        <a href="{% url 'accounts:documentation' %}" hidden>راهنمای ثبت دیدگاه</a>
+    </div>
+    <div id="report" hidden>
+        <div class="metrics">
+            <article class="report-panel" data-key="total">
+                <h2><i class="bi bi-chat-square-text"></i>کل دیدگاه‌ها</h2>
+                <strong></strong><small></small>
+            </article>
+            <article class="report-panel" data-key="recommended">
+                <h2><i class="bi bi-hand-thumbs-up"></i>پیشنهاد خرید</h2>
+                <strong></strong><small></small>
+            </article>
+            <article class="report-panel" data-key="not_recommended">
+                <h2><i class="bi bi-hand-thumbs-down"></i>عدم پیشنهاد خرید</h2>
+                <strong></strong><small></small>
+            </article>
+            <article class="report-panel" data-key="offensive">
+                <h2><i class="bi bi-flag"></i>توهین‌آمیز</h2>
+                <strong></strong><small></small>
+            </article>
+        </div>
+        <article class="report-panel trend">
+            <div class="trend-head">
+                <h2>روند ماهانهٔ دیدگاه‌ها</h2>
+                <select id="series" aria-label="شاخص نمودار ماهانه">
+                    <option value="total">کل دیدگاه‌ها</option>
+                    <option value="recommended">پیشنهاد خرید</option>
+                    <option value="not_recommended">عدم پیشنهاد خرید</option>
+                    <option value="offensive">توهین‌آمیز</option>
+                </select>
+            </div>
+            <div class="plot" dir="ltr"><canvas id="monthly" role="img"></canvas></div>
+        </article>
+        <div class="breakdowns">
+            <article class="report-panel" id="purchase">
+                <h2>پیشنهاد خرید</h2>
+                <div class="distribution">
+                    <div class="ring" aria-hidden="true"><canvas></canvas><strong></strong></div>
+                    <dl>
+                        <div><dt>پیشنهاد می‌کند</dt><dd></dd></div>
+                        <div><dt>پیشنهاد نمی‌کند</dt><dd></dd></div>
+                    </dl>
+                </div>
+            </article>
+            <article class="report-panel" id="offense">
+                <h2>تشخیص توهین</h2>
+                <div class="distribution">
+                    <div class="ring" aria-hidden="true"><canvas></canvas><strong></strong></div>
+                    <dl>
+                        <div><dt>توهین‌آمیز</dt><dd></dd></div>
+                        <div><dt>غیرتوهین‌آمیز</dt><dd></dd></div>
+                    </dl>
+                </div>
+            </article>
+        </div>
+    </div>
+</section>
+<script src="{% static 'vendor/chart.js/chart.js' %}"></script>
+<script src="{% static 'js/dashboard2.js' %}"></script>
+{% endblock %}

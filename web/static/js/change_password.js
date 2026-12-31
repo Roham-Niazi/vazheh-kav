@@ -1,77 +1,70 @@
-function send_data() {
-	const last_password = String(document.getElementById("password_input_1").value || "").trim();
-	const new_password_1 = String(document.getElementById("password_input_2").value || "").trim();
-	const new_password_2 = String(document.getElementById("password_input_3").value || "").trim();
+(() => {
+    const form = document.getElementById("main_card");
+    const submit = form.querySelector('[type="submit"]');
+    const status = document.getElementById("password-status");
+    const [current, next, repeat] = form.querySelectorAll(".ws-field input");
 
-	if (!last_password || !new_password_1 || !new_password_2) {
-        Notiflix.Notify.warning(
-            "لطفا فیلدها را پر کنید",
-
-            {
-                rtl:true,
-                fontFamily:'IRANSansXFaNum-Regular, Arial, Helvetica, sans-serif',
-                zindex: 999999,
-                position: "right-bottom"
-            }
-        );
-        return;
+    function message(text, success = false) {
+        status.textContent = text;
+        status.classList.toggle("saved", success);
     }
 
-	if (new_password_1!==new_password_2){
-		Notiflix.Notify.warning(
-            "رمزعبور جدید با تکرار رمزعبور جدید یکسان نیست",
-
-            {
-                rtl:true,
-                fontFamily:'IRANSansXFaNum-Regular, Arial, Helvetica, sans-serif',
-                zindex: 999999,
-                position: "right-bottom"
+    form.addEventListener("input", () => message(""));
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (submit.disabled) return;
+        const currentPassword = current.value.trim();
+        const newPassword = next.value.trim();
+        const confirmation = repeat.value.trim();
+        if (!currentPassword || !newPassword || !confirmation) {
+            message("لطفاً هر سه فیلد را پر کنید.");
+            return;
+        }
+        if (newPassword.length < 8) {
+            message("رمز جدید باید بدون احتساب فاصله‌های ابتدا و انتها حداقل ۸ کاراکتر باشد.");
+            next.focus();
+            return;
+        }
+        if (newPassword !== confirmation) {
+            message("رمز عبور جدید و تکرار آن یکسان نیستند.");
+            repeat.focus();
+            return;
+        }
+        if (currentPassword === newPassword) {
+            message("رمز جدید باید با رمز فعلی متفاوت باشد.");
+            next.focus();
+            return;
+        }
+        const body = new URLSearchParams({
+            last_password: currentPassword,
+            new_password: newPassword,
+            csrfmiddlewaretoken: form.elements.csrfmiddlewaretoken.value
+        });
+        message("");
+        form.setAttribute("aria-busy", "true");
+        for (const field of form.elements) field.disabled = true;
+        try {
+            const response = await fetch(form.action, { method: "POST", body });
+            if (!response.ok) throw new Error("Request failed");
+            const result = await response.json();
+            if (result.success) {
+                form.reset();
+                form.querySelectorAll('[aria-pressed="true"]').forEach(button => {
+                    button.disabled = false;
+                    button.click();
+                });
+                // Django rotates the CSRF token when the view logs the user in again.
+                const token = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+                if (token) form.elements.csrfmiddlewaretoken.value = token[1];
+                message("رمز عبور با موفقیت تغییر کرد.", true);
+            } else {
+                message(result.msg);
             }
-        );
-        return;
-	}
-
-	if (new_password_1===last_password){
-		Notiflix.Notify.warning(
-            "رمزعبور فعلی با رمزعبور جدید یکسان است",
-
-            {
-                rtl:true,
-                fontFamily:'IRANSansXFaNum-Regular, Arial, Helvetica, sans-serif',
-                zindex: 999999,
-                position: "right-bottom"
-            }
-        );
-        return;
-	}
-
-	Notiflix.Block.dots("#main_card")
-
-	$.ajax({
-		type:"post",
-		url: "",
-		data:{
-			last_password: last_password,
-			new_password: new_password_1,
-		},
-		headers: {
-            "X-CSRFToken": document.getElementsByName("csrfmiddlewaretoken")[0].value
-        },
-        dataType: "json",
-
-		success: function(data){
-			if (data["success"]){
-				Notiflix.Notify.success("رمزعبور با موفقیت تغییر یافت", {rtl:true, position:"right-bottom", fontFamily:'IRANSansXFaNum-Regular, Arial, Helvetica, sans-serif'})
-				document.getElementById('password_input_1').value=""
-				document.getElementById('password_input_2').value=""
-				document.getElementById('password_input_3').value=""
-			}else{
-				Notiflix.Notify.failure(data["msg"], {rtl:true, position:"right-bottom", fontFamily:'IRANSansXFaNum-Regular, Arial, Helvetica, sans-serif'})
-			}
-		},
-
-		complete: function(){
-			Notiflix.Block.remove("#main_card")
-		}
-	})
-}
+        } catch {
+            message("پاسخ سرور دریافت نشد. صفحه را تازه کنید و دوباره وارد حساب شوید.");
+        } finally {
+            for (const field of form.elements) field.disabled = false;
+            form.removeAttribute("aria-busy");
+        }
+    });
+})();
