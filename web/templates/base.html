@@ -25,19 +25,27 @@
 		<link href="/static/css/landing.css" rel="stylesheet">
 		{%block title%}
 		{%endblock%}
-		<link rel="stylesheet" href="{% static 'css/logo.css' %}">
+		<link rel="stylesheet" href="{% static 'css/logo.css' %}?v=assembly2">
 	</head>
 
 	<body>
-		<div id="preloader-active">
-		    <div class="preloader d-flex align-items-center justify-content-center">
-		        <div class="preloader-inner position-relative">
-		            <div class="text-center"><img class="mb-10" src="{% static 'img/mark.svg' %}" width="42" alt="">
-		                <div class="preloader-dots"></div>
-		            </div>
-		        </div>
-		    </div>
+		<div class="vk-loader" role="status" aria-label="در حال بارگذاری">
+			{% include "loader.svg" %}
 		</div>
+		<noscript><style>.vk-loader { display: none; }</style></noscript>
+		<script>
+			(() => {
+				const loader = document.querySelector(".vk-loader");
+				const fallback = setTimeout(() => loader.remove(), 8000);
+				const loaded = new Promise(resolve => window.addEventListener("load", resolve, { once: true }));
+				const visible = new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 1000)));
+				Promise.all([loaded, visible]).then(() => {
+					clearTimeout(fallback);
+					loader.classList.add("is-ready");
+					setTimeout(() => loader.remove(), 220);
+				});
+			})();
+		</script>
 		<header class="header sticky-bar bg-gray-900">
 		    <div class="container">
 		        <div class="main-header">

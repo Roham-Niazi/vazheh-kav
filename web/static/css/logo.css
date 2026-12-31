@@ -20,3 +20,44 @@
 .theme-day .vk-logo img + img {
     filter: brightness(0.2);
 }
+
+.vk-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    display: grid;
+    place-items: center;
+    background: #0f172a;
+    transition: opacity .2s ease-out;
+}
+
+.vk-loader svg {
+    width: 72px;
+    overflow: visible;
+    height: auto;
+    filter: drop-shadow(0 0 18px rgb(20 188 249 / 18%));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .vk-loader path {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: vk-join .64s cubic-bezier(.25,.65,.25,1) var(--delay, 0s) backwards;
+    }
+    .vk-part-left { --from: translate(-460px, 230px); --tilt: rotateY(-32deg) rotate(-12deg); }
+    .vk-part-right { --from: translate(460px, 270px); --tilt: rotateY(30deg) rotate(10deg); --delay: .05s; }
+    .vk-part-edge { --from: translate(-390px, -250px); --tilt: rotateY(-40deg) rotate(15deg); --delay: .10s; }
+    .vk-part-side { --from: translate(420px, -240px); --tilt: rotateY(40deg) rotate(-14deg); --delay: .14s; }
+    .vk-part-cap { --from: translate(90px, -430px); --tilt: rotateX(38deg) rotate(9deg); --delay: .18s; }
+    .vk-part-stroke { --from: translate(-220px, -450px); --tilt: rotateX(-35deg) rotate(-16deg); --delay: .24s; }
+    @keyframes vk-join {
+        from { transform: var(--from) perspective(900px) var(--tilt) scale(.74); opacity: 0; }
+        35% { opacity: 1; }
+        to { transform: none; opacity: 1; }
+    }
+}
+
+.vk-loader.is-ready {
+    opacity: 0;
+    pointer-events: none;
+}
