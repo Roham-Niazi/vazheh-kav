@@ -42,9 +42,10 @@
 		}
 	</style>
     <link rel="stylesheet" href="{% static 'css/workspace.css' %}">
-    <link rel="stylesheet" href="{% static 'css/logo.css' %}">
+    <link rel="stylesheet" href="{% static 'css/logo.css' %}?v=assembly2">
 </head>
 <body class="ISans-R workspace">
+    {% include "loader.html" %}
     <aside id="workspace-menu" aria-label="منوی حساب">
         <div class="ws-brand">
             <a href="{% url 'core:home' %}">{% include 'logo.html' %}</a>

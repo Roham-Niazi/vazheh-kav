@@ -1,0 +1,17 @@
+<div class="vk-loader" role="status" aria-label="در حال بارگذاری">
+	{% include "loader.svg" %}
+</div>
+<noscript><style>.vk-loader { display: none; }</style></noscript>
+<script>
+	(() => {
+		const loader = document.querySelector(".vk-loader");
+		const fallback = setTimeout(() => loader.remove(), 8000);
+		const loaded = new Promise(resolve => window.addEventListener("load", resolve, { once: true }));
+		const visible = new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 1000)));
+		Promise.all([loaded, visible]).then(() => {
+			clearTimeout(fallback);
+			loader.classList.add("is-ready");
+			setTimeout(() => loader.remove(), 220);
+		});
+	})();
+</script>
